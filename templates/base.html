@@ -1,0 +1,29 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}رویدادهای دانشگاه{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'home' %}">رویدادهای دانشگاه</a>
+      <nav class="site-nav">
+        <a href="{% url 'home' %}">خانه</a>
+        <a href="/admin/">پنل مدیریت</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">پروژهٔ درس مهندسی نرم‌افزار پیشرفته</div>
+  </footer>
+</body>
+</html>
