@@ -8,6 +8,8 @@ See `.env.example` for the list of variables.
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -25,27 +27,64 @@ def load_dotenv(path: Path) -> None:
 
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-dev-only-key-change-me-before-deploy",
+ENVIRONMENT = os.environ.get("DJANGO_ENV", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT == "production"
+
+# Values that must never protect a real deployment. They are refused in production.
+DEV_SECRET_KEY = "django-insecure-dev-only-key-change-me-before-deploy"
+INSECURE_SECRET_KEYS = {
+    "",
+    "change-me-to-a-long-random-string",
+    DEV_SECRET_KEY,
+}
+MIN_SECRET_KEY_LENGTH = 50
+
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+
+if IS_PRODUCTION:
+    if SECRET_KEY in INSECURE_SECRET_KEYS or SECRET_KEY.startswith("django-insecure"):
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY is missing or insecure. "
+            "Set a long random value before starting in production."
+        )
+    if len(SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
+        raise ImproperlyConfigured(
+            f"DJANGO_SECRET_KEY is too short. Use at least {MIN_SECRET_KEY_LENGTH} characters."
+        )
+else:
+    SECRET_KEY = SECRET_KEY or DEV_SECRET_KEY
+
+# Safe default: development is debug on, production is debug off.
+DEBUG = os.environ.get("DJANGO_DEBUG", "0" if IS_PRODUCTION else "1") == "1"
+
+
+def split_list(value: str) -> list[str]:
+    """Split a comma-separated setting and drop empty items."""
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+ALLOWED_HOSTS = split_list(
+    os.environ.get("DJANGO_ALLOWED_HOSTS", "" if IS_PRODUCTION else "*")
 )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+if IS_PRODUCTION and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
+    raise ImproperlyConfigured(
+        "DJANGO_ALLOWED_HOSTS must list the real host names in production. "
+        "Empty or '*' is not allowed."
+    )
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS",
-        "*" if DEBUG else "localhost,127.0.0.1",
-    ).split(",")
-    if host.strip()
-]
+CSRF_TRUSTED_ORIGINS = split_list(os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", ""))
 
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+for origin in CSRF_TRUSTED_ORIGINS:
+    if not origin.startswith(("http://", "https://")):
+        raise ImproperlyConfigured(
+            f"CSRF trusted origin '{origin}' needs an http:// or https:// scheme."
+        )
+    if IS_PRODUCTION and not origin.startswith("https://"):
+        raise ImproperlyConfigured(
+            f"CSRF trusted origin '{origin}' must use https in production."
+        )
 
 INSTALLED_APPS = [
     "django.contrib.admin",
