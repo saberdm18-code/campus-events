@@ -64,6 +64,23 @@ write it. A test asserts it always equals the real count.
 - A role change applies on the user's next request; no re-login needed.
 - An admin cannot change their own role, to avoid losing panel access.
 
+### How a role change stays in sync with the flags
+
+`User.save()` sets `is_staff` and `is_superuser` from `role`. Three rules keep
+the columns together:
+
+1. `User.set_role(role)` is the normal way to change a role. It saves `role`
+   and rewrites both flags in the same statement set.
+2. `save(update_fields=["role"])` also works: `save()` adds `is_staff` and
+   `is_superuser` to the field list before it writes.
+3. `User.objects.filter(...).update(role=...)` raises `ValueError`, because that
+   path writes the role without the flags. Other fields can still be updated
+   this way.
+
+Known limits: raw SQL and `bulk_update()` bypass all three rules. Use the admin
+panel, `set_role()` or `save()` instead. The database check constraint
+`user_role_valid` rejects a role outside the three values.
+
 ## 6. Cancelling a registration, history, and rule R4
 
 - Cancel means `status="cancelled"`, plus `cancelled_at`. The row is kept, never deleted.
