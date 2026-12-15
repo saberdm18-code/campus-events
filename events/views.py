@@ -10,8 +10,11 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from django.http import Http404
+
 from events import services
 from events.forms import EventForm
+from events.models import Event
 
 
 def organizer_required(view):
@@ -103,6 +106,39 @@ def cancel_event(request, pk):
         messages.success(request, "رویداد با موفقیت لغو شد.")
 
     return redirect("events:dashboard")
+
+
+def event_list(request):
+    search = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "").strip()
+    events = services.public_events(search=search, category=category)
+    return render(
+        request,
+        "events/event_list.html",
+        {
+            "events": events,
+            "search": search,
+            "category": category,
+            "categories": Event.Category.choices,
+        },
+    )
+
+
+def event_detail(request, pk):
+    try:
+        event = services.public_event(pk)
+    except Event.DoesNotExist:
+        raise Http404
+
+    seat_state = services.event_seat_state(
+        event,
+        request.user if request.user.is_authenticated else None,
+    )
+    return render(
+        request,
+        "events/event_detail.html",
+        {"event": event, "seat_state": seat_state},
+    )
 
 
 @organizer_required

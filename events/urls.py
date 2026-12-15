@@ -7,12 +7,16 @@ from events.views import (
     create_event,
     dashboard,
     edit_event,
+    event_detail,
+    event_list,
     participants,
 )
 
 app_name = "events"
 
 urlpatterns = [
+    path("events/", event_list, name="event_list"),
+    path("events/<int:pk>/", event_detail, name="event_detail"),
     path("organizer/dashboard/", dashboard, name="dashboard"),
     path("organizer/events/create/", create_event, name="create_event"),
     path("organizer/events/<int:pk>/edit/", edit_event, name="edit_event"),

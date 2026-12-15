@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+  <article class="event-detail">
+    <h1>{{ event.title }}</h1>
+    <p>{{ event.get_category_display }}</p>
+    <p>{{ event.description }}</p>
+    <dl>
+      <dt>زمان شروع</dt>
+      <dd>{{ event.start_at }}</dd>
+      <dt>زمان پایان</dt>
+      <dd>{{ event.end_at }}</dd>
+      <dt>مکان</dt>
+      <dd>{{ event.location }}</dd>
+      <dt>برگزارکننده</dt>
+      <dd>{{ event.organizer }}</dd>
+      <dt>ظرفیت</dt>
+      <dd>{{ event.capacity }}</dd>
+      <dt>تأییدشده</dt>
+      <dd>{{ seat_state.confirmed }}</dd>
+      <dt>باقی‌مانده</dt>
+      <dd>{{ seat_state.remaining }}</dd>
+      <dt>وضعیت</dt>
+      <dd>{{ event.get_status_display }}</dd>
+    </dl>
+
+    {% if not user.is_authenticated %}
+      <p><a href="{% url 'accounts:login' %}">برای ثبت‌نام وارد شوید</a></p>
+    {% endif %}
+  </article>
+{% endblock %}

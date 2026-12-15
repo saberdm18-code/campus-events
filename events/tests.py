@@ -184,3 +184,82 @@ class OrganizerEventManagementTests(TestCase):
         event = services.create_event(self.other_organizer, **event_payload())
         response = self.client.get(reverse("events:participants", args=[event.pk]))
         self.assertEqual(response.status_code, 403)
+
+
+class PublicEventPagesTests(TestCase):
+    def setUp(self):
+        self.organizer = make_organizer("organizer")
+        self.published_event = services.create_event(
+            self.organizer,
+            title="سمینار هوش مصنوعی",
+            description="توضیحات سمینار",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن اصلی",
+            capacity=5,
+        )
+        self.cancelled_event = services.create_event(
+            self.organizer,
+            title="کارگاه لغو شده",
+            description="توضیحات کارگاه",
+            category=Event.Category.WORKSHOP,
+            start_at=timezone.now() + timedelta(days=8),
+            end_at=timezone.now() + timedelta(days=8, hours=2),
+            location="سالن کوچک",
+            capacity=3,
+        )
+        services.cancel_event(self.organizer, self.cancelled_event)
+
+    def test_public_list_shows_only_published_events(self):
+        response = self.client.get(reverse("events:event_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "سمینار هوش مصنوعی")
+        self.assertNotContains(response, "کارگاه لغو شده")
+
+    def test_search_filters_events_by_title(self):
+        response = self.client.get(reverse("events:event_list"), {"q": "هوش مصنوعی"})
+        self.assertContains(response, "سمینار هوش مصنوعی")
+        self.assertNotContains(response, "کارگاه لغو شده")
+
+    def test_category_filter_filters_events(self):
+        services.create_event(
+            self.organizer,
+            title="مسابقه برنامه‌نویسی",
+            description="توضیحات مسابقه",
+            category=Event.Category.COMPETITION,
+            start_at=timezone.now() + timedelta(days=9),
+            end_at=timezone.now() + timedelta(days=9, hours=2),
+            location="آزمایشگاه",
+            capacity=4,
+        )
+        response = self.client.get(
+            reverse("events:event_list"), {"category": Event.Category.COMPETITION}
+        )
+        self.assertContains(response, "مسابقه برنامه‌نویسی")
+        self.assertNotContains(response, "سمینار هوش مصنوعی")
+
+    def test_detail_page_shows_remaining_capacity(self):
+        student = make_student("student")
+        services.register_for_event(student, self.published_event)
+        services.register_for_event(make_student("student2"), self.published_event)
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.published_event.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["seat_state"].remaining, 3)
+        self.assertContains(response, "سمینار هوش مصنوعی")
+
+    def test_cancelled_event_detail_is_not_public(self):
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.cancelled_event.pk])
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_anonymous_user_can_view_public_event_detail(self):
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.published_event.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "برای ثبت‌نام وارد شوید")

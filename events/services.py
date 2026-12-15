@@ -16,7 +16,8 @@ from datetime import datetime
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q, QuerySet
+from django.db.models import Count, F, Q, QuerySet, Value
+from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from accounts.models import User
@@ -376,9 +377,30 @@ def cancel_event(
 # --- Queries and display data -----------------------------------------------
 
 
-def public_events() -> QuerySet[Event]:
+def public_events(
+    *,
+    search: str = "",
+    category: str | None = None,
+) -> QuerySet[Event]:
     """The public list: published events only, ordered by start time (R7)."""
-    return Event.objects.filter(status=Event.Status.PUBLISHED)
+    queryset = Event.objects.filter(status=Event.Status.PUBLISHED)
+    if category and category in Event.Category.values:
+        queryset = queryset.filter(category=category)
+    search = search.strip()
+    if search:
+        queryset = queryset.filter(
+            Q(title__icontains=search)
+            | Q(description__icontains=search)
+            | Q(location__icontains=search)
+        )
+    return queryset.annotate(
+        remaining=Greatest(F("capacity") - F("confirmed_count"), Value(0))
+    ).order_by("start_at", "pk")
+
+
+def public_event(event_id: int) -> Event:
+    """Return one published event for the public pages."""
+    return Event.objects.get(pk=event_id, status=Event.Status.PUBLISHED)
 
 
 def student_events(student: User) -> QuerySet[Registration]:
@@ -443,7 +465,7 @@ class SeatState:
 
 def event_seat_state(
     event: Event,
-    student: User,
+    student: User | None = None,
     *,
     now: datetime | None = None,
 ) -> SeatState:
@@ -454,7 +476,7 @@ def event_seat_state(
     """
     now = now or timezone.now()
     event = Event.objects.get(pk=event.pk)
-    active = _active_registration(event, student)
+    active = _active_registration(event, student) if student is not None else None
     status = active.status if active is not None else None
 
     waiting_position = None
@@ -480,7 +502,7 @@ def event_seat_state(
         is_full=remaining == 0,
         registration_status=status,
         waiting_position=waiting_position,
-        can_register=is_open and status is None,
+        can_register=is_open and status is None and student is not None,
         can_cancel=is_open and status is not None,
     )
 
