@@ -52,6 +52,9 @@ Every rule has at least one automated test.
 - Role `admin` implies `is_staff` and `is_superuser`. The `User.save()` method keeps this in sync.
 - Only admins use `/admin/`. Organizers use the normal site pages.
 - Organizers create, edit and cancel **their own** events only. Check ownership in the service.
+- Change a role with `user.set_role()` or `save(update_fields=["role"])`. A plain
+  `update(role=...)` raises `ValueError`, because it would skip the flag sync.
+  Raw SQL and `bulk_update()` bypass the guard; do not use them for the role.
 
 ## Data and concurrency
 
