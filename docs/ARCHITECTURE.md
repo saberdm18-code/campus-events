@@ -116,38 +116,81 @@ statement-level correctness instead:
 2. **Prevent duplicates** — the partial unique constraint rejects a second active row (R4).
    An `IntegrityError` becomes a domain error.
 
-3. **Promote the first waiting person after a cancel (R3)** — update one specific row:
+3. **Promote the first waiting person after a cancel (R3)** — take one free seat with a
+   conditional `UPDATE`, then promote one specific row with a conditional `UPDATE`:
 
    ```python
+   took = Event.objects.filter(
+       pk=event.pk, confirmed_count__lt=F("capacity")
+   ).update(confirmed_count=F("confirmed_count") + 1) == 1
    promoted = Registration.objects.filter(
        pk=first_waiting.pk, status=Registration.WAITLISTED
-   ).update(status=Registration.CONFIRMED)
+   ).update(status=Registration.CONFIRMED) == 1
    ```
 
-   If `promoted == 0`, another request took that row; try the next waiting row.
+   If `took` is false, there is no free seat, so nobody is promoted. If `promoted == 0`,
+   another request took that row; the seat goes back and the loop tries the next waiting
+   row. The count can never pass capacity, even if the counter was already wrong.
 
-4. **Reduce capacity (R6)** — reject a new capacity below `confirmed_count`.
+4. **Reduce capacity (R6)** — the new capacity is written with a conditional `UPDATE`:
+
+   ```python
+   Event.objects.filter(
+       pk=event.pk, confirmed_count__lte=new_capacity
+   ).update(capacity=new_capacity)
+   ```
+
+   Zero rows means a registration took a seat at the same time, so the service raises
+   `CAPACITY_TOO_SMALL` and rolls the edit back.
+
+5. **Check the counter before a cancel** — when a confirmed registration is cancelled,
+   the decrement only matches when `confirmed_count > 0`. Zero rows means the counter and
+   the rows disagree. The service then raises an error and rolls the cancel back,
+   instead of hiding the mismatch.
 
 SQLite runs one write statement at a time and serialises writers, so these single
 statements are safe. On PostgreSQL the same code is safe, and `select_for_update()` can
 be added later for stronger locking without changing the rules.
 
+SQLite can answer a second writer with "database is locked". That is a lock, not a
+broken rule: the transaction rolls back and the caller can retry. The concurrency tests
+in `tests/test_concurrency.py` retry on that error and check the invariant at the end.
+
 Known limit: this is test-safe for one process and correct at statement level. A load
 test with many parallel writers is out of scope for the course.
 
+A higher capacity does not promote waiting students by itself.
+R3 promotes only when a confirmed registration is cancelled. When an organizer raises
+the capacity, the new seats go to the next students who register.
+
 ## 8. Services
+
+All business rules live in `events/services.py`. Views call these functions and never
+touch these decisions themselves.
 
 | Function | Rules | Raises |
 | --- | --- | --- |
-| `register_for_event(student, event)` | R1, R2, R4, R5 | event started, event cancelled, duplicate |
-| `cancel_registration(student, event)` | R3, R5 | no active registration, event started |
-| `create_event(organizer, ...)` | — | end before start |
-| `update_event(organizer, event, ...)` | R6 | capacity below confirmed, not the owner |
-| `cancel_event(organizer, event)` | R7 | not the owner, event started |
-| `event_seat_state(event, student)` | — | returns seat count and the user's status with waiting position |
+| `register_for_event(student, event, *, now=None)` | role check, R1, R2, R4, R5 | not a student, event started, event cancelled, duplicate registration |
+| `cancel_registration(student, event, *, now=None)` | R3, R5 | event cancelled, event started, no active registration, state changed, counter mismatch |
+| `create_event(organizer, *, title, start_at, end_at, location, capacity, category=..., description=...)` | — | end before start, capacity below 1 |
+| `update_event(organizer, event, *, title=None, description=None, category=None, start_at=None, end_at=None, location=None, capacity=None)` | R6, ownership | not the owner, end before start, capacity below 1, capacity below confirmed |
+| `cancel_event(organizer, event, *, now=None)` | R7, ownership | not the owner, event started, already cancelled |
+| `public_events()` | R7 | returns published events ordered by start time |
+| `student_events(student)` | R7 | returns rows for "My Events": active registrations plus rows whose event was cancelled |
+| `event_seat_state(event, student, *, now=None)` | display data | returns a `SeatState` dataclass |
+
+`SeatState` fields: `event`, `capacity`, `confirmed`, `remaining`, `is_full`,
+`registration_status`, `waiting_position`, `can_register`, `can_cancel`.
+Templates only display these values.
+
+The optional `now` argument is for tests and for one consistent time inside a call.
+
+The role check sits at the top of `register_for_event`: only users with role
+`student` can register. Organizers and admins get a `ValidationError`.
 
 Domain errors are raised as `django.core.exceptions.ValidationError` with a Persian
-message, so forms can show them and views can redirect safely.
+message, so forms can show them and views can redirect safely. The message texts are
+module constants (for example `CAPACITY_TOO_SMALL`) so tests can check the exact text.
 
 ## 9. Technology
 
