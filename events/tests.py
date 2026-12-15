@@ -411,3 +411,97 @@ class StudentRegistrationTests(TestCase):
             reverse("events:cancel_registration", args=[self.event.pk])
         )
         self.assertEqual(response.status_code, 403)
+
+
+class MyEventsTests(TestCase):
+    def setUp(self):
+        self.organizer = make_organizer("organizer")
+        self.student = make_student("student")
+        self.other_student = make_student("other")
+
+        self.confirmed_event = services.create_event(
+            self.organizer,
+            title="رویداد تأییدشده",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن",
+            capacity=2,
+        )
+        services.register_for_event(self.student, self.confirmed_event)
+
+        self.waitlisted_event = services.create_event(
+            self.organizer,
+            title="رویداد انتظار",
+            description="توضیحات",
+            category=Event.Category.WORKSHOP,
+            start_at=timezone.now() + timedelta(days=8),
+            end_at=timezone.now() + timedelta(days=8, hours=2),
+            location="سالن",
+            capacity=1,
+        )
+        services.register_for_event(self.other_student, self.waitlisted_event)
+        services.register_for_event(self.student, self.waitlisted_event)
+
+        self.cancelled_event = services.create_event(
+            self.organizer,
+            title="رویداد لغو شده",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=9),
+            end_at=timezone.now() + timedelta(days=9, hours=2),
+            location="سالن",
+            capacity=2,
+        )
+        services.register_for_event(self.student, self.cancelled_event)
+        services.cancel_event(self.organizer, self.cancelled_event)
+
+        self.other_event = services.create_event(
+            self.organizer,
+            title="رویداد دیگران",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=10),
+            end_at=timezone.now() + timedelta(days=10, hours=2),
+            location="سالن",
+            capacity=2,
+        )
+        services.register_for_event(self.other_student, self.other_event)
+
+    def test_anonymous_user_is_redirected_to_login(self):
+        response = self.client.get(reverse("events:my_events"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    def test_non_student_cannot_access_my_events(self):
+        organizer = make_organizer("organizer2")
+        self.client.login(username="organizer2", password="StrongPass123!")
+        self.assertEqual(self.client.get(reverse("events:my_events")).status_code, 403)
+
+    def test_student_sees_only_own_registrations(self):
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.get(reverse("events:my_events"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "رویداد تأییدشده")
+        self.assertContains(response, "رویداد انتظار")
+        self.assertContains(response, "رویداد لغو شده")
+        self.assertNotContains(response, "رویداد دیگران")
+
+    def test_waitlist_position_is_displayed(self):
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.get(reverse("events:my_events"))
+        self.assertEqual(response.status_code, 200)
+        waitlisted_items = [
+            item for item in response.context["items"]
+            if item["registration"].status == Registration.Status.WAITLISTED
+        ]
+        self.assertEqual(len(waitlisted_items), 1)
+        self.assertEqual(waitlisted_items[0]["waiting_position"], 1)
+
+    def test_cancelled_event_is_displayed_with_cancelled_status(self):
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.get(reverse("events:my_events"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "رویداد لغو شده")
+        self.assertContains(response, "لغو شده")

@@ -14,7 +14,7 @@ from django.http import Http404
 
 from events import services
 from events.forms import EventForm
-from events.models import Event
+from events.models import Event, Registration
 
 
 def organizer_required(view):
@@ -188,6 +188,22 @@ def cancel_registration(request, pk):
         messages.success(request, "ثبت‌نام با موفقیت لغو شد.")
 
     return redirect("events:event_detail", pk=pk)
+
+
+@student_required
+def my_events(request):
+    registrations = services.student_events(request.user)
+    items = []
+    for registration in registrations:
+        waiting_position = None
+        if registration.status == Registration.Status.WAITLISTED:
+            waiting_position = services.event_seat_state(
+                registration.event, request.user
+            ).waiting_position
+        items.append(
+            {"registration": registration, "waiting_position": waiting_position}
+        )
+    return render(request, "events/my_events.html", {"items": items})
 
 
 @organizer_required

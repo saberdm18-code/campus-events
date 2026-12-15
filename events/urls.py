@@ -10,6 +10,7 @@ from events.views import (
     edit_event,
     event_detail,
     event_list,
+    my_events,
     participants,
     register_event,
 )
@@ -17,6 +18,7 @@ from events.views import (
 app_name = "events"
 
 urlpatterns = [
+    path("my-events/", my_events, name="my_events"),
     path("events/", event_list, name="event_list"),
     path("events/<int:pk>/", event_detail, name="event_detail"),
     path("events/<int:pk>/register/", register_event, name="register_event"),
