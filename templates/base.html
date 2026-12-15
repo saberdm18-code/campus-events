@@ -13,7 +13,19 @@
       <a class="brand" href="{% url 'home' %}">رویدادهای دانشگاه</a>
       <nav class="site-nav">
         <a href="{% url 'home' %}">خانه</a>
-        <a href="/admin/">پنل مدیریت</a>
+        {% if user.is_authenticated %}
+          <span class="nav-user">{{ user.username }}</span>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="link-button">خروج</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}">ورود</a>
+          <a href="{% url 'accounts:signup' %}">ثبت‌نام</a>
+        {% endif %}
+{% if user.is_staff %}
+          <a href="/admin/">پنل مدیریت</a>
+        {% endif %}
       </nav>
     </div>
   </header>
