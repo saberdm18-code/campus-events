@@ -175,8 +175,12 @@ touch these decisions themselves.
 | `create_event(organizer, *, title, start_at, end_at, location, capacity, category=..., description=...)` | — | end before start, capacity below 1 |
 | `update_event(organizer, event, *, title=None, description=None, category=None, start_at=None, end_at=None, location=None, capacity=None)` | R6, ownership | not the owner, end before start, capacity below 1, capacity below confirmed |
 | `cancel_event(organizer, event, *, now=None)` | R7, ownership | not the owner, event started, already cancelled |
-| `public_events()` | R7 | returns published events ordered by start time |
+| `public_events(*, search="", category=None)` | R7 | returns published events, with title/description/location search and category filter, ordered by start time |
+| `public_event(event_id)` | R7 | returns one published event or raises `DoesNotExist` |
 | `student_events(student)` | R7 | returns rows for "My Events": active registrations plus rows whose event was cancelled |
+| `organizer_events(organizer)` | — | returns the organizer's events with waitlisted counts |
+| `organizer_event(organizer, event_id)` | ownership | returns one owned event or raises a domain error |
+| `event_participants(organizer, event)` | ownership | returns registrations for an owned event |
 | `event_seat_state(event, student, *, now=None)` | display data | returns a `SeatState` dataclass |
 
 `SeatState` fields: `event`, `capacity`, `confirmed`, `remaining`, `is_full`,

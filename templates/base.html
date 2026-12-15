@@ -30,7 +30,7 @@
           <a href="{% url 'accounts:login' %}">ورود</a>
           <a href="{% url 'accounts:signup' %}">ثبت‌نام</a>
         {% endif %}
-{% if user.is_staff %}
+        {% if user.is_staff %}
           <a href="/admin/">پنل مدیریت</a>
         {% endif %}
       </nav>

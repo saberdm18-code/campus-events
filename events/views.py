@@ -1,4 +1,4 @@
-"""Views for organizer event management."""
+"""Views for event management."""
 
 from functools import wraps
 
@@ -9,8 +9,6 @@ from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-
-from django.http import Http404
 
 from events import services
 from events.forms import EventForm

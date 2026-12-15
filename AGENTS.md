@@ -7,6 +7,14 @@ Instructions for coding agents that work on this repository.
 Campus Events: a university event registration system. Students browse events and
 register. Organizers publish events. Admins give users the Organizer role.
 
+## Implemented scope
+
+- Stage 4a: authentication, base navigation, admin access.
+- Stage 4b: organizer dashboard, event create/edit/cancel, participants.
+- Stage 4c: public event list, search, category filter, details, remaining seats.
+- Stage 4d: student registration, cancellation, waitlist promotion, messages.
+- Stage 4e: student My Events page.
+
 ## Architecture
 
 - Pattern: **MVT** (Django default), documented as the MVC equivalent.
