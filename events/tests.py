@@ -263,3 +263,151 @@ class PublicEventPagesTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "برای ثبت‌نام وارد شوید")
+
+
+class StudentRegistrationTests(TestCase):
+    def setUp(self):
+        self.organizer = make_organizer("organizer")
+        self.student = make_student("student")
+        self.other_student = make_student("other")
+        self.event = services.create_event(
+            self.organizer,
+            title="رویداد ثبت‌نام",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن",
+            capacity=2,
+        )
+
+    def test_anonymous_user_is_redirected_to_login_for_registration(self):
+        response = self.client.post(
+            reverse("events:register_event", args=[self.event.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    def test_non_student_cannot_register(self):
+        organizer = make_organizer("organizer2")
+        self.client.login(username="organizer2", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:register_event", args=[self.event.pk])
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_can_register_for_published_event(self):
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:register_event", args=[self.event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[self.event.pk]))
+        registration = Registration.objects.get(event=self.event, student=self.student)
+        self.assertEqual(registration.status, Registration.Status.CONFIRMED)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.confirmed_count, 1)
+
+    def test_duplicate_registration_is_rejected(self):
+        services.register_for_event(self.student, self.event)
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:register_event", args=[self.event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[self.event.pk]))
+        self.assertEqual(
+            Registration.objects.filter(event=self.event, student=self.student).count(), 1
+        )
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.confirmed_count, 1)
+
+    def test_full_event_places_student_on_waitlist(self):
+        services.register_for_event(self.student, self.event)
+        services.register_for_event(self.other_student, self.event)
+        third_student = make_student("third")
+        self.client.login(username="third", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:register_event", args=[self.event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[self.event.pk]))
+        registration = Registration.objects.get(event=self.event, student=third_student)
+        self.assertEqual(registration.status, Registration.Status.WAITLISTED)
+        detail = self.client.get(reverse("events:event_detail", args=[self.event.pk]))
+        self.assertEqual(detail.context["seat_state"].waiting_position, 1)
+
+    def test_cancel_promotes_first_waitlisted_student(self):
+        full_event = services.create_event(
+            self.organizer,
+            title="رویداد پُر",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن",
+            capacity=1,
+        )
+        services.register_for_event(self.student, full_event)
+        services.register_for_event(self.other_student, full_event)
+
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:cancel_registration", args=[full_event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[full_event.pk]))
+
+        cancelled = Registration.objects.get(event=full_event, student=self.student)
+        promoted = Registration.objects.get(event=full_event, student=self.other_student)
+        self.assertEqual(cancelled.status, Registration.Status.CANCELLED)
+        self.assertEqual(promoted.status, Registration.Status.CONFIRMED)
+        full_event.refresh_from_db()
+        self.assertEqual(full_event.confirmed_count, 1)
+
+    def test_cancel_without_active_registration_redirects(self):
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:cancel_registration", args=[self.event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[self.event.pk]))
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.confirmed_count, 0)
+
+    def test_cannot_cancel_started_event(self):
+        future_event = services.create_event(
+            self.organizer,
+            title="رویداد آینده",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن",
+            capacity=2,
+        )
+        services.register_for_event(self.student, future_event)
+        past_start = timezone.now() - timedelta(days=1)
+        services.update_event(
+            self.organizer,
+            future_event,
+            start_at=past_start,
+            end_at=past_start + timedelta(hours=2),
+        )
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:cancel_registration", args=[future_event.pk])
+        )
+        self.assertRedirects(response, reverse("events:event_detail", args=[future_event.pk]))
+        registration = Registration.objects.get(event=future_event, student=self.student)
+        self.assertEqual(registration.status, Registration.Status.CONFIRMED)
+
+    def test_anonymous_user_is_redirected_to_login_for_cancellation(self):
+        response = self.client.post(
+            reverse("events:cancel_registration", args=[self.event.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    def test_non_student_cannot_cancel_registration(self):
+        organizer = make_organizer("organizer2")
+        self.client.login(username="organizer2", password="StrongPass123!")
+        response = self.client.post(
+            reverse("events:cancel_registration", args=[self.event.pk])
+        )
+        self.assertEqual(response.status_code, 403)

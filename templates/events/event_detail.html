@@ -26,7 +26,32 @@
       <dd>{{ event.get_status_display }}</dd>
     </dl>
 
-    {% if not user.is_authenticated %}
+    {% if seat_state.registration_status == "confirmed" %}
+      <p>وضعیت ثبت‌نام: تأییدشده</p>
+      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
+        {% csrf_token %}
+        <button type="submit">لغو ثبت‌نام</button>
+      </form>
+    {% elif seat_state.registration_status == "waitlisted" %}
+      <p>وضعیت ثبت‌نام: لیست انتظار (موقعیت {{ seat_state.waiting_position }})</p>
+      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
+        {% csrf_token %}
+        <button type="submit">لغو ثبت‌نام</button>
+      </form>
+    {% endif %}
+
+    {% if user.is_authenticated and user.is_student %}
+      {% if seat_state.can_register %}
+        <form method="post" action="{% url 'events:register_event' event.pk %}">
+          {% csrf_token %}
+          <button type="submit">ثبت‌نام</button>
+        </form>
+      {% elif seat_state.is_full %}
+        <p>ظرفیت تکمیل شده است.</p>
+      {% elif not seat_state.can_register and not seat_state.registration_status %}
+        <p>امکان ثبت‌نام در این رویداد وجود ندارد.</p>
+      {% endif %}
+    {% elif not user.is_authenticated %}
       <p><a href="{% url 'accounts:login' %}">برای ثبت‌نام وارد شوید</a></p>
     {% endif %}
   </article>

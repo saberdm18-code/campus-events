@@ -28,6 +28,17 @@ def organizer_required(view):
     return wrapped
 
 
+def student_required(view):
+    @login_required
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_student:
+            return HttpResponseForbidden()
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
 @organizer_required
 def dashboard(request):
     events = services.organizer_events(request.user)
@@ -139,6 +150,44 @@ def event_detail(request, pk):
         "events/event_detail.html",
         {"event": event, "seat_state": seat_state},
     )
+
+
+@student_required
+@require_POST
+def register_event(request, pk):
+    try:
+        event = services.public_event(pk)
+    except Event.DoesNotExist:
+        raise Http404
+
+    try:
+        services.register_for_event(request.user, event)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "ثبت‌نام با موفقیت انجام شد.")
+
+    return redirect("events:event_detail", pk=pk)
+
+
+@student_required
+@require_POST
+def cancel_registration(request, pk):
+    try:
+        event = services.public_event(pk)
+    except Event.DoesNotExist:
+        raise Http404
+
+    try:
+        services.cancel_registration(request.user, event)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "ثبت‌نام با موفقیت لغو شد.")
+
+    return redirect("events:event_detail", pk=pk)
 
 
 @organizer_required
