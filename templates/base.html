@@ -13,6 +13,9 @@
       <a class="brand" href="{% url 'home' %}">رویدادهای دانشگاه</a>
       <nav class="site-nav">
         <a href="{% url 'home' %}">خانه</a>
+        {% if user.is_organizer %}
+          <a href="{% url 'events:dashboard' %}">داشبورد برگزارکننده</a>
+        {% endif %}
         {% if user.is_authenticated %}
           <span class="nav-user">{{ user.username }}</span>
           <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
@@ -31,6 +34,13 @@
   </header>
 
   <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 

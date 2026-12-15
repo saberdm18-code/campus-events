@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+  <section class="form-card">
+    <h1>{{ page_title }}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">ذخیره</button>
+    </form>
+    <p><a href="{% url 'events:dashboard' %}">بازگشت به داشبورد</a></p>
+  </section>
+{% endblock %}

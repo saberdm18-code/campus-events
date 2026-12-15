@@ -16,7 +16,7 @@ from datetime import datetime
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q, QuerySet
+from django.db.models import Count, F, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
@@ -392,6 +392,37 @@ def student_events(student: User) -> QuerySet[Registration]:
         .filter(Q(status__in=Registration.ACTIVE_STATUSES) | Q(event__status=Event.Status.CANCELLED))
         .select_related("event")
         .order_by("event__start_at", "event__pk", "pk")
+    )
+
+
+def organizer_events(organizer: User) -> QuerySet[Event]:
+    """Events owned by the organizer, newest schedule first."""
+    return (
+        Event.objects.filter(organizer=organizer)
+        .annotate(
+            waitlisted_count=Count(
+                "registrations",
+                filter=Q(registrations__status=Registration.Status.WAITLISTED),
+            )
+        )
+        .order_by("start_at", "pk")
+    )
+
+
+def organizer_event(organizer: User, event_id: int) -> Event:
+    """Return one event owned by the organizer or raise a domain error."""
+    event = Event.objects.get(pk=event_id)
+    _check_owner(organizer, event)
+    return event
+
+
+def event_participants(organizer: User, event: Event) -> QuerySet[Registration]:
+    """Registrations for an event owned by the organizer."""
+    _check_owner(organizer, event)
+    return (
+        Registration.objects.filter(event=event)
+        .select_related("student")
+        .order_by("created_at", "pk")
     )
 
 

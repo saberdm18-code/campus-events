@@ -1,3 +1,186 @@
-from django.test import TestCase
+"""Tests for organizer event management."""
 
-# Create your tests here.
+from datetime import timedelta
+
+from django.contrib import admin
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import User
+from events.models import Event, Registration
+from events import services
+
+
+def make_organizer(username):
+    return User.objects.create_user(
+        username=username,
+        password="StrongPass123!",
+        role=User.Role.ORGANIZER,
+    )
+
+
+def make_student(username):
+    return User.objects.create_user(username=username, password="StrongPass123!")
+
+
+def event_payload(start_offset_days=7, capacity=10, title="رویداد تست", as_form=False):
+    start_at = timezone.now() + timedelta(days=start_offset_days)
+    end_at = start_at + timedelta(hours=2)
+    data = {
+        "title": title,
+        "description": "توضیحات",
+        "category": Event.Category.SEMINAR,
+        "start_at": start_at,
+        "end_at": end_at,
+        "location": "سالن",
+        "capacity": capacity,
+    }
+    if as_form:
+        data["start_at"] = start_at.strftime("%Y-%m-%dT%H:%M")
+        data["end_at"] = end_at.strftime("%Y-%m-%dT%H:%M")
+    return data
+
+
+class AdminRegistrationTests(TestCase):
+    def test_event_and_registration_models_are_registered(self):
+        self.assertTrue(admin.site.is_registered(Event))
+        self.assertTrue(admin.site.is_registered(Registration))
+
+    def test_user_model_is_registered(self):
+        self.assertTrue(admin.site.is_registered(User))
+
+    def test_admin_index_requires_staff(self):
+        admin_user = User.objects.create_superuser(
+            username="siteadmin", password="StrongPass123!"
+        )
+        student = make_student("student")
+
+        self.client.login(username="siteadmin", password="StrongPass123!")
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+        self.client.logout()
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.get("/admin/")
+        self.assertNotEqual(response.status_code, 200)
+
+
+class OrganizerPermissionTests(TestCase):
+    def test_anonymous_user_is_redirected_from_dashboard(self):
+        response = self.client.get(reverse("events:dashboard"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_student_cannot_access_dashboard(self):
+        student = make_student("student")
+        self.client.login(username="student", password="StrongPass123!")
+        self.assertEqual(self.client.get(reverse("events:dashboard")).status_code, 403)
+
+    def test_student_cannot_create_event(self):
+        student = make_student("student")
+        self.client.login(username="student", password="StrongPass123!")
+        response = self.client.post(reverse("events:create_event"), event_payload())
+        self.assertEqual(response.status_code, 403)
+
+
+class OrganizerEventManagementTests(TestCase):
+    def setUp(self):
+        self.organizer = make_organizer("organizer")
+        self.other_organizer = make_organizer("other")
+        self.client.login(username="organizer", password="StrongPass123!")
+
+    def test_dashboard_shows_only_own_events(self):
+        own_event = services.create_event(self.organizer, **event_payload(title="رویداد من"))
+        services.create_event(self.other_organizer, **event_payload(title="رویداد دیگری"))
+
+        response = self.client.get(reverse("events:dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "رویداد من")
+        self.assertNotContains(response, "رویداد دیگری")
+        self.assertEqual(list(response.context["events"]), [own_event])
+
+    def test_organizer_can_create_event(self):
+        response = self.client.post(reverse("events:create_event"), event_payload(as_form=True))
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event = Event.objects.get(title="رویداد تست")
+        self.assertEqual(event.organizer, self.organizer)
+
+    def test_create_event_rejects_bad_schedule(self):
+        payload = event_payload(as_form=True)
+        payload["end_at"] = payload["start_at"]
+        response = self.client.post(reverse("events:create_event"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertFalse(Event.objects.filter(title="رویداد تست").exists())
+
+    def test_organizer_can_edit_own_event(self):
+        event = services.create_event(self.organizer, **event_payload())
+        payload = event_payload(title="عنوان جدید", as_form=True)
+        payload["capacity"] = 20
+
+        response = self.client.post(
+            reverse("events:edit_event", args=[event.pk]), payload
+        )
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event.refresh_from_db()
+        self.assertEqual(event.title, "عنوان جدید")
+        self.assertEqual(event.capacity, 20)
+
+    def test_non_owner_cannot_edit_event(self):
+        event = services.create_event(self.other_organizer, **event_payload())
+        response = self.client.post(
+            reverse("events:edit_event", args=[event.pk]), event_payload(as_form=True)
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_edit_rejects_capacity_below_confirmed_count(self):
+        event = services.create_event(self.organizer, **event_payload(capacity=2))
+        student_one = make_student("s1")
+        student_two = make_student("s2")
+        services.register_for_event(student_one, event)
+        services.register_for_event(student_two, event)
+
+        payload = event_payload(capacity=1, as_form=True)
+        response = self.client.post(
+            reverse("events:edit_event", args=[event.pk]), payload
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        event.refresh_from_db()
+        self.assertEqual(event.capacity, 2)
+
+    def test_organizer_can_cancel_own_event(self):
+        event = services.create_event(self.organizer, **event_payload())
+        response = self.client.post(reverse("events:cancel_event", args=[event.pk]))
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.CANCELLED)
+
+    def test_cannot_cancel_started_event(self):
+        event = services.create_event(self.organizer, **event_payload(start_offset_days=-1))
+        response = self.client.post(reverse("events:cancel_event", args=[event.pk]))
+        self.assertEqual(response.status_code, 302)
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.PUBLISHED)
+
+    def test_non_owner_cannot_cancel_event(self):
+        event = services.create_event(self.other_organizer, **event_payload())
+        response = self.client.post(reverse("events:cancel_event", args=[event.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_participants_page_shows_registrations(self):
+        event = services.create_event(self.organizer, **event_payload(capacity=1))
+        first_student = make_student("first")
+        second_student = make_student("second")
+        services.register_for_event(first_student, event)
+        services.register_for_event(second_student, event)
+
+        response = self.client.get(reverse("events:participants", args=[event.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "first")
+        self.assertContains(response, "second")
+        self.assertEqual(response.context["registrations"].count(), 2)
+
+    def test_non_owner_cannot_view_participants(self):
+        event = services.create_event(self.other_organizer, **event_payload())
+        response = self.client.get(reverse("events:participants", args=[event.pk]))
+        self.assertEqual(response.status_code, 403)

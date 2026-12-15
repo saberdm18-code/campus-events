@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد برگزارکننده{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>رویدادهای من</h1>
+    <a href="{% url 'events:create_event' %}">ایجاد رویداد جدید</a>
+  </section>
+
+  {% if events %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>عنوان</th>
+          <th>زمان شروع</th>
+          <th>وضعیت</th>
+          <th>ظرفیت</th>
+          <th>تأییدشده</th>
+          <th>لیست انتظار</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td>{{ event.title }}</td>
+            <td>{{ event.start_at }}</td>
+            <td>{{ event.get_status_display }}</td>
+            <td>{{ event.capacity }}</td>
+            <td>{{ event.confirmed_count }}</td>
+            <td>{{ event.waitlisted_count }}</td>
+            <td>
+              <a href="{% url 'events:edit_event' event.pk %}">ویرایش</a>
+              <a href="{% url 'events:participants' event.pk %}">شرکت‌کنندگان</a>
+              {% if event.status == "published" %}
+                <form method="post" action="{% url 'events:cancel_event' event.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  <button type="submit">لغو</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>هنوز رویدادی ایجاد نکرده‌اید.</p>
+  {% endif %}
+{% endblock %}

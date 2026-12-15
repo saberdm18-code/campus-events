@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}شرکت‌کنندگان{% endblock %}
+
+{% block content %}
+  <section>
+    <h1>شرکت‌کنندگان: {{ event.title }}</h1>
+    <p><a href="{% url 'events:dashboard' %}">بازگشت به داشبورد</a></p>
+
+    {% if registrations %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>دانشجو</th>
+            <th>وضعیت</th>
+            <th>زمان ثبت‌نام</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for registration in registrations %}
+            <tr>
+              <td>{{ registration.student.username }}</td>
+              <td>{{ registration.get_status_display }}</td>
+              <td>{{ registration.created_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>هنوز شرکت‌کننده‌ای وجود ندارد.</p>
+    {% endif %}
+  </section>
+{% endblock %}
