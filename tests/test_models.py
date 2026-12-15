@@ -1,5 +1,9 @@
 """Tests for the user, event and registration models and their constraints.
 
+Most tests go through the ORM. The last class writes rows with plain SQL
+INSERT, so each database constraint is proven on its own, without the
+model layer in the way.
+
 Rules R1-R7 are not tested here. They are tested through the service layer
 in a later stage.
 """
@@ -7,7 +11,7 @@ in a later stage.
 from datetime import timedelta
 
 from django import forms
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
@@ -363,3 +367,171 @@ class RegistrationModelTests(TestCase):
         registration = Registration.objects.create(event=self.event, student=self.student)
         self.assertIn("st1", str(registration))
         self.assertIn("کارگاه جنگو", str(registration))
+
+
+# --- Raw SQL inserts -------------------------------------------------------
+# These statements skip the models, so only the database can stop a bad row.
+
+INSERT_USER = """
+    INSERT INTO accounts_user
+        (password, last_login, is_superuser, username, first_name, last_name,
+         email, is_staff, is_active, date_joined, role)
+    VALUES ('x', NULL, 0, %s, '', '', NULL, 0, 1, %s, %s)
+"""
+
+INSERT_EVENT = """
+    INSERT INTO events_event
+        (title, description, category, start_at, end_at, location, capacity,
+         confirmed_count, status, organizer_id)
+    VALUES ('رویداد', '', %s, %s, %s, 'سالن', %s, %s, %s, %s)
+"""
+
+INSERT_REGISTRATION = """
+    INSERT INTO events_registration
+        (event_id, student_id, status, created_at, cancelled_at)
+    VALUES (%s, %s, %s, %s, %s)
+"""
+
+
+def sql_time(days: int = 0, hours: int = 0) -> str:
+    """Return a timestamp string that SQLite accepts in a plain INSERT."""
+    moment = timezone.now() + timedelta(days=days, hours=hours)
+    return moment.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def run_sql(sql: str, params: list) -> None:
+    """Send one INSERT to the database. A savepoint keeps the test usable."""
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+
+
+class RawSqlConstraintTests(TestCase):
+    """Every constraint must reject a bad row that comes from plain SQL."""
+
+    def setUp(self):
+        self.organizer = make_user("raw_org", role=User.Role.ORGANIZER)
+        self.student = make_user("raw_st")
+        self.event = make_event(organizer=self.organizer, capacity=5)
+
+    def assert_sql_rejected(self, sql: str, params: list) -> None:
+        with self.assertRaises(IntegrityError):
+            run_sql(sql, params)
+
+    # A correct row must pass, or every test below could pass for the wrong reason.
+    def test_valid_rows_are_accepted_by_plain_sql(self):
+        run_sql(INSERT_USER, ["raw_ok_user", sql_time(), User.Role.ORGANIZER])
+        run_sql(
+            INSERT_EVENT,
+            [
+                Event.Category.SEMINAR,
+                sql_time(days=3),
+                sql_time(days=3, hours=2),
+                10,
+                0,
+                Event.Status.PUBLISHED,
+                self.organizer.pk,
+            ],
+        )
+        event_id = Event.objects.order_by("-pk").first().pk
+        run_sql(
+            INSERT_REGISTRATION,
+            [event_id, self.student.pk, Registration.Status.CONFIRMED, sql_time(), None],
+        )
+        self.assertTrue(User.objects.filter(username="raw_ok_user").exists())
+
+    def test_raw_insert_user_role_valid(self):
+        self.assert_sql_rejected(INSERT_USER, ["raw_bad_role", sql_time(), "wizard"])
+
+    def test_raw_insert_event_end_after_start(self):
+        self.assert_sql_rejected(
+            INSERT_EVENT,
+            [
+                Event.Category.TRIP,
+                sql_time(days=3, hours=2),
+                sql_time(days=3),
+                10,
+                0,
+                Event.Status.PUBLISHED,
+                self.organizer.pk,
+            ],
+        )
+
+    def test_raw_insert_event_category_valid(self):
+        self.assert_sql_rejected(
+            INSERT_EVENT,
+            [
+                "party",
+                sql_time(days=3),
+                sql_time(days=3, hours=2),
+                10,
+                0,
+                Event.Status.PUBLISHED,
+                self.organizer.pk,
+            ],
+        )
+
+    def test_raw_insert_event_status_valid(self):
+        self.assert_sql_rejected(
+            INSERT_EVENT,
+            [
+                Event.Category.OTHER,
+                sql_time(days=3),
+                sql_time(days=3, hours=2),
+                10,
+                0,
+                "draft",
+                self.organizer.pk,
+            ],
+        )
+
+    def test_raw_insert_event_capacity_at_least_one(self):
+        self.assert_sql_rejected(
+            INSERT_EVENT,
+            [
+                Event.Category.OTHER,
+                sql_time(days=3),
+                sql_time(days=3, hours=2),
+                0,
+                0,
+                Event.Status.PUBLISHED,
+                self.organizer.pk,
+            ],
+        )
+
+    def test_raw_insert_event_confirmed_count_not_negative(self):
+        self.assert_sql_rejected(
+            INSERT_EVENT,
+            [
+                Event.Category.OTHER,
+                sql_time(days=3),
+                sql_time(days=3, hours=2),
+                10,
+                -1,
+                Event.Status.PUBLISHED,
+                self.organizer.pk,
+            ],
+        )
+
+    def test_raw_insert_registration_status_valid(self):
+        self.assert_sql_rejected(
+            INSERT_REGISTRATION,
+            [self.event.pk, self.student.pk, "pending", sql_time(), None],
+        )
+
+    def test_raw_insert_registration_cancelled_at_only_when_cancelled(self):
+        self.assert_sql_rejected(
+            INSERT_REGISTRATION,
+            [
+                self.event.pk,
+                self.student.pk,
+                Registration.Status.CONFIRMED,
+                sql_time(),
+                sql_time(),
+            ],
+        )
+
+    def test_raw_insert_unique_active_registration(self):
+        params = [self.event.pk, self.student.pk, Registration.Status.CONFIRMED, sql_time(), None]
+        run_sql(INSERT_REGISTRATION, params)
+        self.assert_sql_rejected(INSERT_REGISTRATION, params)
