@@ -181,3 +181,56 @@ automated service and concurrency tests. Update `docs/ARCHITECTURE.md`.
   merged into `main` on 2026-12-15 at 14:13:15 UTC.
 - At the end of this stage, the service layer and its tests were complete, but
   views, templates, forms and URL routes were still not implemented.
+
+## 9. Stage 4a — Authentication and base navigation
+
+> Implement authentication, signup, login, logout, base navigation and role-based
+> links. Add tests. Commit and push after approval.
+
+Result: added custom user authentication views, signup form, login/logout routes,
+base template navigation, admin link for staff users, and tests. Commits:
+`9acf910` (pushed, not merged).
+
+## 10. Stage 4b — Organizer event management and admin
+
+> Implement organizer dashboard, event create/edit/cancel, participants page,
+> ownership checks, and admin access. Add tests.
+
+Result: added organizer views, `EventForm`, dashboard, event form, participants
+template, URL routes, ownership checks through services, and tests. Commit:
+`0c3d2e4` (pushed, not merged).
+
+## 11. Stage 4c — Public event pages and search
+
+> Implement public event list, search, category filter, event details and
+> remaining capacity. Keep logic in the service layer. Add tests.
+
+Result: added `public_events`, `public_event`, anonymous-safe `event_seat_state`,
+`event_list` and `event_detail` views, templates, URL routes, navigation link,
+and tests. Commit: `d00cd95`.
+
+## 12. Stage 4d — Student event registration and cancellation
+
+> Implement student registration and cancellation buttons, status display,
+> waitlist position, automatic promotion, error messages, and tests.
+
+Result: added `register_event` and `cancel_registration` views, POST endpoints,
+detail page forms and status display, permission checks, and tests. Commit:
+`ea0e02b`.
+
+## 13. Stage 4e — Student My Events page
+
+> Implement the student's My Events page with confirmed, waitlisted and
+> cancelled registrations, waitlist positions, ownership checks, and tests.
+
+Result: added `my_events` view, `my-events/` route, template, navigation link,
+and tests. Commit: `e03916c`.
+
+## 14. Stage 4f — Final integration and verification
+
+> Review the complete implementation, fix genuine integration issues, update
+> documentation, run all checks and tests. Do not commit or push yet.
+
+Result: fixed home page stale text, clarified event detail status messages,
+corrected admin role management, cleaned views imports, and updated
+`AGENTS.md`, `PROMPTS.md`, and `docs/ARCHITECTURE.md`.

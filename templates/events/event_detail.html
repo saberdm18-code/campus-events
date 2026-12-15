@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+  <article class="event-detail">
+    <h1>{{ event.title }}</h1>
+    <p>{{ event.get_category_display }}</p>
+    <p>{{ event.description }}</p>
+    <dl>
+      <dt>زمان شروع</dt>
+      <dd>{{ event.start_at }}</dd>
+      <dt>زمان پایان</dt>
+      <dd>{{ event.end_at }}</dd>
+      <dt>مکان</dt>
+      <dd>{{ event.location }}</dd>
+      <dt>برگزارکننده</dt>
+      <dd>{{ event.organizer }}</dd>
+      <dt>ظرفیت</dt>
+      <dd>{{ event.capacity }}</dd>
+      <dt>تأییدشده</dt>
+      <dd>{{ seat_state.confirmed }}</dd>
+      <dt>باقی‌مانده</dt>
+      <dd>{{ seat_state.remaining }}</dd>
+      <dt>وضعیت</dt>
+      <dd>{{ event.get_status_display }}</dd>
+    </dl>
+
+    {% if seat_state.registration_status == "confirmed" %}
+      <p>وضعیت ثبت‌نام: تأییدشده</p>
+      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
+        {% csrf_token %}
+        <button type="submit">لغو ثبت‌نام</button>
+      </form>
+    {% elif seat_state.registration_status == "waitlisted" %}
+      <p>وضعیت ثبت‌نام: لیست انتظار (موقعیت {{ seat_state.waiting_position }})</p>
+      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
+        {% csrf_token %}
+        <button type="submit">لغو ثبت‌نام</button>
+      </form>
+    {% endif %}
+
+    {% if user.is_authenticated and user.is_student %}
+      {% if not seat_state.is_open and not seat_state.registration_status %}
+        <p>زمان برگزاری رویداد فرا رسیده است.</p>
+      {% elif seat_state.is_full and not seat_state.registration_status %}
+        <p>ظرفیت تکمیل شده است.</p>
+      {% endif %}
+      {% if seat_state.can_register %}
+        {% if seat_state.is_full %}
+          <p>با ثبت‌نام، در لیست انتظار قرار خواهید گرفت.</p>
+        {% endif %}
+        <form method="post" action="{% url 'events:register_event' event.pk %}">
+          {% csrf_token %}
+          <button type="submit">ثبت‌نام</button>
+        </form>
+      {% elif not seat_state.registration_status and seat_state.is_open %}
+        <p>امکان ثبت‌نام در این رویداد وجود ندارد.</p>
+      {% endif %}
+    {% elif not user.is_authenticated %}
+      {% if seat_state.is_full %}
+        <p>ظرفیت تکمیل شده است.</p>
+      {% endif %}
+      <p><a href="{% url 'accounts:login' %}">برای ثبت‌نام وارد شوید</a></p>
+    {% endif %}
+  </article>
+{% endblock %}

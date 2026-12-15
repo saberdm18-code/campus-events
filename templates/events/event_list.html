@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}فهرست رویدادها{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>فهرست رویدادها</h1>
+  </section>
+
+  <form method="get" class="filter-form">
+    <input type="search" name="q" value="{{ search }}" placeholder="جست‌وجو در عنوان، توضیحات یا مکان">
+    <select name="category">
+      <option value="">همهٔ دسته‌ها</option>
+      {% for value, label in categories %}
+        <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">جست‌وجو</button>
+  </form>
+
+  {% if events %}
+    <div class="event-grid">
+      {% for event in events %}
+        <article class="event-card">
+          <h2><a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a></h2>
+          <p>{{ event.get_category_display }}</p>
+          <p>{{ event.start_at }} — {{ event.location }}</p>
+          <p>ظرفیت: {{ event.capacity }} | تأییدشده: {{ event.confirmed_count }} | باقی‌مانده: {{ event.remaining }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>رویدادی یافت نشد.</p>
+  {% endif %}
+{% endblock %}

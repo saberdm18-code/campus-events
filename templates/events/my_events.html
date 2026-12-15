@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}رویدادهای من{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>رویدادهای من</h1>
+  </section>
+
+  {% if items %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>عنوان</th>
+          <th>زمان شروع</th>
+          <th>وضعیت رویداد</th>
+          <th>وضعیت ثبت‌نام</th>
+          <th>موقعیت در لیست انتظار</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          {% with registration=item.registration %}
+            <tr>
+              <td>{{ registration.event.title }}</td>
+              <td>{{ registration.event.start_at }}</td>
+              <td>
+                {% if registration.event.status == "cancelled" %}
+                  لغو شده
+                {% else %}
+                  {{ registration.event.get_status_display }}
+                {% endif %}
+              </td>
+              <td>{{ registration.get_status_display }}</td>
+              <td>
+                {% if registration.status == "waitlisted" %}
+                  {{ item.waiting_position }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>هنوز رویدادی در لیست شما وجود ندارد.</p>
+  {% endif %}
+{% endblock %}
