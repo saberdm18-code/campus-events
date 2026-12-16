@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load jalali_suite %}
 
 {% block title %}شرکت‌کنندگان{% endblock %}
 
@@ -21,7 +22,7 @@
             <tr>
               <td>{{ registration.student.username }}</td>
               <td>{{ registration.get_status_display }}</td>
-              <td>{{ registration.created_at }}</td>
+              <td>{{ registration.created_at|jalali }}</td>
             </tr>
           {% endfor %}
         </tbody>

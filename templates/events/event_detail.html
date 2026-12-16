@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load jalali_suite %}
 
 {% block title %}{{ event.title }}{% endblock %}
 
@@ -9,9 +10,9 @@
     <p>{{ event.description }}</p>
     <dl>
       <dt>زمان شروع</dt>
-      <dd>{{ event.start_at }}</dd>
+      <dd>{{ event.start_at|jalali }}</dd>
       <dt>زمان پایان</dt>
-      <dd>{{ event.end_at }}</dd>
+      <dd>{{ event.end_at|jalali }}</dd>
       <dt>مکان</dt>
       <dd>{{ event.location }}</dd>
       <dt>برگزارکننده</dt>

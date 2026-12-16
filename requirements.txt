@@ -1,1 +1,2 @@
 Django==5.2.20
+django-jalali-suite==4.2.0

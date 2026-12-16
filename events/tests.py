@@ -3,11 +3,21 @@
 from datetime import timedelta
 
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from django.test import RequestFactory
+from jalali_suite.utils import to_jalali, to_jalali_datetime, format_jalali, normalize_digits
+from jalali_suite.forms import SplitJalaliDateTimeField
 from accounts.models import User
+from events.admin import EventAdmin
+from django.contrib.admin.sites import AdminSite
+from events.forms import EventForm
 from events.models import Event, Registration
 from events import services
 
@@ -37,8 +47,14 @@ def event_payload(start_offset_days=7, capacity=10, title="رویداد تست",
         "capacity": capacity,
     }
     if as_form:
-        data["start_at"] = start_at.strftime("%Y-%m-%dT%H:%M")
-        data["end_at"] = end_at.strftime("%Y-%m-%dT%H:%M")
+        start_jalali = to_jalali(start_at)
+        end_jalali = to_jalali(end_at)
+        data["start_at_0"] = start_jalali.strftime("%Y-%m-%d")
+        data["start_at_1"] = start_at.strftime("%H:%M")
+        data["end_at_0"] = end_jalali.strftime("%Y-%m-%d")
+        data["end_at_1"] = end_at.strftime("%H:%M")
+        del data["start_at"]
+        del data["end_at"]
     return data
 
 
@@ -106,7 +122,8 @@ class OrganizerEventManagementTests(TestCase):
 
     def test_create_event_rejects_bad_schedule(self):
         payload = event_payload(as_form=True)
-        payload["end_at"] = payload["start_at"]
+        payload["end_at_0"] = payload["start_at_0"]
+        payload["end_at_1"] = payload["start_at_1"]
         response = self.client.post(reverse("events:create_event"), payload)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].errors)
@@ -156,7 +173,11 @@ class OrganizerEventManagementTests(TestCase):
         self.assertEqual(event.status, Event.Status.CANCELLED)
 
     def test_cannot_cancel_started_event(self):
-        event = services.create_event(self.organizer, **event_payload(start_offset_days=-1))
+        event = services.create_event(self.organizer, **event_payload())
+        started_at = timezone.now() - timedelta(days=1)
+        Event.objects.filter(pk=event.pk).update(
+            start_at=started_at, end_at=started_at + timedelta(hours=2)
+        )
         response = self.client.post(reverse("events:cancel_event", args=[event.pk]))
         self.assertEqual(response.status_code, 302)
         event.refresh_from_db()
@@ -383,11 +404,8 @@ class StudentRegistrationTests(TestCase):
         )
         services.register_for_event(self.student, future_event)
         past_start = timezone.now() - timedelta(days=1)
-        services.update_event(
-            self.organizer,
-            future_event,
-            start_at=past_start,
-            end_at=past_start + timedelta(hours=2),
+        Event.objects.filter(pk=future_event.pk).update(
+            start_at=past_start, end_at=past_start + timedelta(hours=2)
         )
         self.client.login(username="student", password="StrongPass123!")
         response = self.client.post(
@@ -505,3 +523,257 @@ class MyEventsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "رویداد لغو شده")
         self.assertContains(response, "لغو شده")
+
+class JalaliDateSupportTests(TestCase):
+    def test_jalali_to_gregorian_date_conversion(self):
+        self.assertEqual(to_jalali("1403-01-01", jalali=True).togregorian(), date(2024, 3, 20))
+
+    def test_jalali_to_gregorian_datetime_conversion(self):
+        converted = to_jalali_datetime("1403-01-01 12:30:00", jalali=True).togregorian()
+        self.assertEqual(converted.replace(tzinfo=None), datetime(2024, 3, 20, 12, 30, 0))
+
+    def test_persian_and_arabic_digits_are_normalized(self):
+        self.assertEqual(normalize_digits("۱۴۰۳-۰۱-۰۱"), "1403-01-01")
+        self.assertEqual(normalize_digits("١٤٠٣-٠١-٠١"), "1403-01-01")
+
+    def test_event_form_accepts_jalali_input_and_cleans_to_gregorian(self):
+        payload = event_payload(as_form=True)
+        form = EventForm(data=payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsInstance(form.cleaned_data["start_at"], datetime)
+        self.assertIsNotNone(form.cleaned_data["start_at"].tzinfo)
+
+    def test_event_form_rejects_invalid_jalali_date(self):
+        payload = event_payload(as_form=True)
+        payload["start_at_0"] = "1403-13-01"
+        form = EventForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("start_at", form.errors)
+        self.assertIn("تاریخ واردشده معتبر نیست", str(form.errors["start_at"]))
+
+    def test_event_form_uses_jalali_date_and_html_time_inputs(self):
+        html = str(EventForm()["start_at"])
+        self.assertEqual(html.count('type="time"'), 1)
+        self.assertEqual(html.count('data-jalali-datepicker="true"'), 1)
+
+    def test_event_form_time_input_uses_ascii_value_on_edit(self):
+        organizer = make_organizer("time_organizer")
+        start_at = timezone.make_aware(datetime(2030, 5, 10, 9, 45))
+        event = services.create_event(
+            organizer,
+            title="رویداد ساعت",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=start_at,
+            end_at=start_at + timedelta(hours=2),
+            location="سالن",
+            capacity=5,
+        )
+        html = str(EventForm(instance=event)["start_at"])
+        self.assertIn('type="time"', html)
+        self.assertIn('value="09:45"', html)
+
+    def test_organizer_can_create_and_edit_event_with_time_input(self):
+        organizer = make_organizer("time_organizer_create")
+        self.client.login(username="time_organizer_create", password="StrongPass123!")
+        start = timezone.localtime(timezone.now() + timedelta(days=10))
+        payload = event_payload(as_form=True, title="رویداد با ساعت")
+        payload["start_at_0"] = to_jalali(start).strftime("%Y-%m-%d")
+        payload["start_at_1"] = "14:35"
+        payload["end_at_0"] = to_jalali(start + timedelta(hours=2)).strftime("%Y-%m-%d")
+        payload["end_at_1"] = "16:35"
+
+        response = self.client.post(reverse("events:create_event"), payload)
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event = Event.objects.get(title="رویداد با ساعت")
+        local_start = timezone.localtime(event.start_at)
+        local_end = timezone.localtime(event.end_at)
+        self.assertEqual((local_start.hour, local_start.minute), (14, 35))
+        self.assertEqual((local_end.hour, local_end.minute), (16, 35))
+
+        payload["start_at_1"] = "08:15"
+        payload["end_at_1"] = "10:15"
+        response = self.client.post(reverse("events:edit_event", args=[event.pk]), payload)
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event.refresh_from_db()
+        local_start = timezone.localtime(event.start_at)
+        local_end = timezone.localtime(event.end_at)
+        self.assertEqual((local_start.hour, local_start.minute), (8, 15))
+        self.assertEqual((local_end.hour, local_end.minute), (10, 15))
+
+    def test_admin_event_form_uses_jalali_split_field(self):
+        request = RequestFactory().get("/admin/")
+        admin = EventAdmin(Event, AdminSite())
+        form_class = admin.get_form(request)
+        form = form_class()
+        self.assertIsInstance(form.fields["start_at"], SplitJalaliDateTimeField)
+
+    def test_public_detail_displays_jalali_date(self):
+        organizer = make_organizer("jalali_organizer")
+        fixed_start = timezone.make_aware(datetime(2030, 3, 20, 12, 0, 0))
+        event = services.create_event(
+            organizer,
+            title="رویداد جلالی",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=fixed_start,
+            end_at=fixed_start + timedelta(hours=2),
+            location="سالن",
+            capacity=5,
+        )
+        expected = format_jalali(fixed_start)
+        response = self.client.get(reverse("events:event_detail", args=[event.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, expected)
+
+
+class EventScheduleValidationTests(TestCase):
+    def setUp(self):
+        self.organizer = make_organizer("schedule_organizer")
+        self.tehran = ZoneInfo("Asia/Tehran")
+        self.now = datetime(2026, 12, 16, 12, 30, tzinfo=self.tehran)
+
+    def _create(self, start_at, end_at, now=None):
+        return services.create_event(
+            self.organizer,
+            title="رویداد زمان‌بندی",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=start_at,
+            end_at=end_at,
+            location="سالن",
+            capacity=5,
+            now=now or self.now,
+        )
+
+    def test_rejects_start_on_yesterday(self):
+        start = self.now - timedelta(days=1)
+        with self.assertRaises(ValidationError) as ctx:
+            self._create(start, start + timedelta(hours=2))
+        self.assertEqual(ctx.exception.message_dict["start_at"], [services.PAST_START])
+
+    def test_rejects_today_with_past_hour(self):
+        start = self.now.replace(hour=11, minute=0)
+        with self.assertRaises(ValidationError) as ctx:
+            self._create(start, start + timedelta(hours=2))
+        self.assertEqual(ctx.exception.message_dict["start_at"], [services.PAST_START])
+
+    def test_accepts_today_with_future_hour(self):
+        start = self.now.replace(hour=14, minute=0)
+        event = self._create(start, start + timedelta(hours=2))
+        self.assertEqual(event.start_at, start)
+
+    def test_accepts_future_date(self):
+        start = self.now + timedelta(days=3)
+        event = self._create(start, start + timedelta(hours=2))
+        self.assertEqual(event.start_at, start)
+
+    def test_rejects_end_before_start(self):
+        start = self.now + timedelta(days=1)
+        with self.assertRaises(ValidationError) as ctx:
+            self._create(start, start - timedelta(minutes=1))
+        self.assertEqual(ctx.exception.message_dict["end_at"], [services.END_BEFORE_START])
+
+    def test_edit_rejects_past_start(self):
+        start = self.now + timedelta(days=2)
+        event = self._create(start, start + timedelta(hours=2))
+        past_start = self.now - timedelta(days=1)
+        with self.assertRaises(ValidationError) as ctx:
+            services.update_event(
+                self.organizer,
+                event,
+                start_at=past_start,
+                end_at=past_start + timedelta(hours=2),
+                now=self.now,
+            )
+        self.assertEqual(ctx.exception.message_dict["start_at"], [services.PAST_START])
+        event.refresh_from_db()
+        self.assertEqual(event.start_at, start)
+
+    def test_edit_rejects_end_before_start(self):
+        start = self.now + timedelta(days=2)
+        event = self._create(start, start + timedelta(hours=2))
+        with self.assertRaises(ValidationError) as ctx:
+            services.update_event(
+                self.organizer,
+                event,
+                end_at=start - timedelta(minutes=1),
+                now=self.now,
+            )
+        self.assertEqual(ctx.exception.message_dict["end_at"], [services.END_BEFORE_START])
+
+    def test_started_event_cannot_change_schedule(self):
+        start = self.now + timedelta(days=1)
+        event = self._create(start, start + timedelta(hours=2))
+        after_start = start + timedelta(minutes=30)
+        new_start = after_start + timedelta(days=1)
+        with self.assertRaises(ValidationError) as ctx:
+            services.update_event(
+                self.organizer,
+                event,
+                start_at=new_start,
+                end_at=new_start + timedelta(hours=2),
+                now=after_start,
+            )
+        self.assertEqual(ctx.exception.message_dict["start_at"], [services.EVENT_STARTED])
+        event.refresh_from_db()
+        self.assertEqual(event.start_at, start)
+
+    def test_started_event_allows_non_schedule_edit(self):
+        start = self.now + timedelta(days=1)
+        event = self._create(start, start + timedelta(hours=2))
+        updated = services.update_event(
+            self.organizer,
+            event,
+            title="عنوان تازه",
+            start_at=event.start_at,
+            end_at=event.end_at,
+            now=start + timedelta(minutes=30),
+        )
+        self.assertEqual(updated.title, "عنوان تازه")
+
+    def test_iran_timezone_midnight_rule(self):
+        # 20:00 UTC is 23:30 on the same day in Tehran.
+        utc_now = datetime(2026, 12, 16, 20, 0, tzinfo=ZoneInfo("UTC"))
+        same_day_late = datetime(2026, 12, 16, 23, 45, tzinfo=self.tehran)
+        next_day_early = datetime(2026, 12, 17, 0, 15, tzinfo=self.tehran)
+        same_day_past = datetime(2026, 12, 16, 23, 0, tzinfo=self.tehran)
+        self.assertEqual(
+            timezone.localtime(utc_now, self.tehran).time().isoformat(), "23:30:00"
+        )
+        self._create(same_day_late, same_day_late + timedelta(hours=1), now=utc_now)
+        self._create(next_day_early, next_day_early + timedelta(hours=1), now=utc_now)
+        with self.assertRaises(ValidationError) as ctx:
+            self._create(same_day_past, same_day_past + timedelta(hours=1), now=utc_now)
+        self.assertEqual(ctx.exception.message_dict["start_at"], [services.PAST_START])
+
+    def test_form_shows_past_error_next_to_start_field(self):
+        self.client.login(username="schedule_organizer", password="StrongPass123!")
+        yesterday = timezone.localtime(
+            timezone.now() - timedelta(days=1), self.tehran
+        )
+        payload = event_payload(as_form=True)
+        payload["start_at_0"] = to_jalali(yesterday).strftime("%Y-%m-%d")
+        payload["end_at_0"] = to_jalali(yesterday + timedelta(hours=2)).strftime("%Y-%m-%d")
+        response = self.client.post(reverse("events:create_event"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("start_at", response.context["form"].errors)
+        self.assertContains(response, services.PAST_START)
+        self.assertFalse(Event.objects.filter(title=payload["title"]).exists())
+
+    def test_edit_view_shows_past_error_next_to_start_field(self):
+        self.client.login(username="schedule_organizer", password="StrongPass123!")
+        future_start = timezone.now() + timedelta(days=3)
+        event = self._create(future_start, future_start + timedelta(hours=2))
+        yesterday = timezone.localtime(timezone.now() - timedelta(days=1), self.tehran)
+        payload = event_payload(as_form=True)
+        payload["start_at_0"] = to_jalali(yesterday).strftime("%Y-%m-%d")
+        payload["end_at_0"] = to_jalali(yesterday + timedelta(hours=2)).strftime("%Y-%m-%d")
+        response = self.client.post(
+            reverse("events:edit_event", args=[event.pk]), payload
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("start_at", response.context["form"].errors)
+        self.assertContains(response, services.PAST_START)
+        event.refresh_from_db()
+        self.assertEqual(event.start_at, future_start)

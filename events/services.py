@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -36,11 +37,26 @@ ALREADY_CANCELLED = "این رویداد قبلاً لغو شده است."
 NOT_STUDENT = "فقط دانشجو می‌تواند در رویداد ثبت‌نام کند."
 STATE_CHANGED = "وضعیت ثبت‌نام تغییر کرده است. دوباره تلاش کنید."
 EVENT_STATE_CHANGED = "شمارش ثبت‌نام‌های رویداد ناهماهنگ است. دوباره تلاش کنید."
+PAST_START = (
+    "زمان شروع رویداد گذشته است؛ لطفاً تاریخ و ساعت معتبر و آینده‌ای انتخاب کنید."
+)
+
+IRAN_TIME_ZONE = ZoneInfo("Asia/Tehran")
 
 
-def _check_schedule(start_at: datetime, end_at: datetime) -> None:
+def _iran_now(now: datetime | None = None) -> datetime:
+    """Current time in Iran. Uses the server clock, not an external web service."""
+    return timezone.localtime(now or timezone.now(), IRAN_TIME_ZONE)
+
+
+def _check_future_start(start_at: datetime, now: datetime) -> None:
+    if start_at <= now:
+        raise ValidationError({"start_at": PAST_START})
+
+
+def _check_end_after_start(start_at: datetime, end_at: datetime) -> None:
     if end_at <= start_at:
-        raise ValidationError(END_BEFORE_START)
+        raise ValidationError({"end_at": END_BEFORE_START})
 
 
 def _check_capacity(capacity: int) -> None:
@@ -254,9 +270,11 @@ def create_event(
     capacity: int,
     category: str = Event.Category.OTHER,
     description: str = "",
+    now: datetime | None = None,
 ) -> Event:
-    """Create an event owned by the organizer."""
-    _check_schedule(start_at, end_at)
+    """Create an event owned by the organizer. Start must be in the future (Iran time)."""
+    _check_future_start(start_at, _iran_now(now))
+    _check_end_after_start(start_at, end_at)
     _check_capacity(capacity)
     return Event.objects.create(
         organizer=organizer,
@@ -282,11 +300,14 @@ def update_event(
     end_at: datetime | None = None,
     location: str | None = None,
     capacity: int | None = None,
+    now: datetime | None = None,
 ) -> Event:
     """Edit an event. Only the owner may edit it.
 
-    Rule R6: the new capacity cannot be below the number of confirmed
-    registrations. A field passed as None is left as it is.
+    A future event must keep a future start in Iran time and end after start.
+    A started event cannot have its schedule changed. Rule R6: the new
+    capacity cannot be below the number of confirmed registrations. A field
+    passed as None is left as it is.
     """
     event = Event.objects.get(pk=event.pk)
     _check_owner(organizer, event)
@@ -303,7 +324,16 @@ def update_event(
 
     new_start = start_at if start_at is not None else event.start_at
     new_end = end_at if end_at is not None else event.end_at
-    _check_schedule(new_start, new_end)
+    schedule_changed = (
+        (start_at is not None and start_at != event.start_at)
+        or (end_at is not None and end_at != event.end_at)
+    )
+    if schedule_changed:
+        current_time = _iran_now(now)
+        if current_time >= event.start_at:
+            raise ValidationError({"start_at": EVENT_STARTED})
+        _check_future_start(new_start, current_time)
+        _check_end_after_start(new_start, new_end)
     if start_at is not None:
         changes["start_at"] = start_at
     if end_at is not None:
