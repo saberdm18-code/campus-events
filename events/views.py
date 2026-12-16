@@ -43,6 +43,18 @@ def dashboard(request):
     return render(request, "events/dashboard.html", {"events": events})
 
 
+def _add_service_errors(form, exc):
+    """Put domain errors next to their form field (or on the form)."""
+    if not hasattr(exc, "message_dict"):
+        for message in exc.messages:
+            form.add_error(None, message)
+        return
+    for field, messages in exc.message_dict.items():
+        target = field if field in form.fields else None
+        for message in messages:
+            form.add_error(target, message)
+
+
 @organizer_required
 def create_event(request):
     if request.method == "POST":
@@ -51,8 +63,7 @@ def create_event(request):
             try:
                 services.create_event(request.user, **form.cleaned_data)
             except ValidationError as exc:
-                for message in exc.messages:
-                    form.add_error(None, message)
+                _add_service_errors(form, exc)
             else:
                 messages.success(request, "رویداد با موفقیت ایجاد شد.")
                 return redirect("events:dashboard")
@@ -81,8 +92,7 @@ def edit_event(request, pk):
             try:
                 services.update_event(request.user, event, **form.cleaned_data)
             except ValidationError as exc:
-                for message in exc.messages:
-                    form.add_error(None, message)
+                _add_service_errors(form, exc)
             else:
                 messages.success(request, "رویداد با موفقیت ویرایش شد.")
                 return redirect("events:dashboard")
