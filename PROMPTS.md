@@ -234,3 +234,181 @@ and tests. Commit: `e03916c`.
 Result: fixed home page stale text, clarified event detail status messages,
 corrected admin role management, cleaned views imports, and updated
 `AGENTS.md`, `PROMPTS.md`, and `docs/ARCHITECTURE.md`.
+
+## 15. Stage 5 — GitHub Actions CI
+
+### Objective
+
+Run the Django system check, migration check, and full test suite automatically on
+every push and on pull requests that target `main`.
+
+### Prompt (reconstructed summary)
+
+> Add a GitHub Actions workflow for the project. Use Python 3.12, install the
+> dependencies from `requirements.txt`, and run the Django system check, the missing
+> migrations check, and the test suite with SQLite and no real secrets. Document how to
+> view the results.
+
+### Implementation changes
+
+- Added `.github/workflows/tests.yml` with the workflow name `Tests`.
+- Triggers: every push to any branch and every pull request that targets `main`.
+- Set workflow permission `contents: read`.
+- Added one job, `test`, on `ubuntu-latest`.
+- Added test-only environment values: `DJANGO_ENV=development`,
+  `DJANGO_SECRET_KEY=ci-only-not-a-real-secret-key`, `DJANGO_DEBUG=0`, and
+  `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1`.
+- Added steps to check out the repository, set up Python 3.12 with pip caching for
+  `requirements.txt`, upgrade pip, install dependencies, run
+  `python manage.py check`, run `python manage.py makemigrations --check --dry-run`,
+  and run `python manage.py test`.
+- Added a CI section to `README.md` with steps to view results in the Actions tab.
+
+### Corrections and review
+
+- The workflow uses SQLite and test values only; it contains no real secret and does not
+  run `collectstatic`.
+- No application code or migration changes were needed for CI.
+
+### Verification and result
+
+- Commit: `704d8da`, "Add GitHub Actions CI workflow".
+- The workflow runs for this commit completed with success.
+- Pull request #6 merged the CI change into `main` at `05512f8`.
+
+## 16. Stage 6 — Jalali calendar support
+
+### Objective
+
+Show and accept dates in the Jalali calendar in the event forms and Django Admin while
+keeping standard Gregorian datetimes in the database and keeping rules R1-R7 in the
+service layer.
+
+### Prompt (reconstructed summary)
+
+> Add Jalali calendar support to the event forms and admin panel. Use
+> `django-jalali-suite` and keep the existing form fields and Persian validation
+> messages. Display event dates in Jalali in the pages. Add tests and do not change the
+> service-layer business rules or the data model without need.
+
+### Implementation changes
+
+- Added `django-jalali-suite==4.2.0` to `requirements.txt`.
+- Added `jalali_suite` to `INSTALLED_APPS` and kept `TIME_ZONE = "Asia/Tehran"` and
+  `USE_TZ = True`.
+- Added `INVALID_JALALI_DATE` and `PersianSplitJalaliDateTimeField` in
+  `events/forms.py` for the date and time fields of `EventForm`.
+- Added `{{ form.media }}` to `templates/events/event_form.html` so the Jalali date
+  picker CSS and JavaScript load.
+- Updated `EventAdmin` and `RegistrationAdmin` to extend `JalaliDateModelAdmin` with
+  `jalali_widgets_for_gregorian_fields = True`. The event admin also applies the
+  Persian invalid-date message to split Jalali fields.
+- Updated event templates to load `jalali_suite` and display stored datetimes with the
+  `|jalali` filter, including the event list, event detail, dashboard, My Events, and
+  participants pages.
+- Added `JalaliDateSupportTests` in `events/tests.py` for conversion, digit
+  normalization, form input, invalid dates, widget types, create/edit with Jalali
+  inputs, admin field type, and public Jalali display.
+
+### Corrections and review
+
+- The database and services continue to use Gregorian datetimes; no model or migration
+  change was needed.
+- The date input keeps the package's Jalali date picker. A later stage changed only the
+  time part to the native HTML time input.
+- In the later validation stage, the fixed test date was moved to 2030 so the test data
+  remains in the future.
+
+### Verification and result
+
+- Commit: `0e77c52`, "Implement Jalali calendar support".
+- The GitHub Actions run for this commit completed with success.
+- The change was merged into `main` through pull request #7 at `d0e001f`.
+
+## 17. Stage 7 — Server-side datetime validation and native time input
+
+### Objective
+
+Validate event date and time on the server using Iran time, reject invalid schedules
+with Persian field errors, protect started events from schedule changes, and use the
+browser's native `type="time"` input in organizer create and edit forms.
+
+### Prompt (reconstructed summary)
+
+> Add server-side event date and time validation using `Asia/Tehran`. Reject a past
+> start on create and edit with the exact Persian message «زمان شروع رویداد گذشته است؛
+> لطفاً تاریخ و ساعت معتبر و آینده‌ای انتخاب کنید.» and require the end to be after the
+> start. A started event must not move to a past or invalid schedule by editing. Keep
+> all rules R1-R7 and show errors next to the related field. Use a standard HTML time
+> input for start and end, keep the Jalali date calendar, add tests for the required
+> scenarios, and run all tests.
+
+### Implementation changes
+
+- In `events/services.py`:
+  - Added the new `PAST_START` message constant and used it with the existing `END_BEFORE_START` constant.
+  - Added `IRAN_TIME_ZONE = ZoneInfo("Asia/Tehran")` and `_iran_now(now=None)`, which
+    uses the server clock (`timezone.now()`) and converts it with `timezone.localtime`.
+  - Added `_check_future_start` for `start_at <= now` and `_check_end_after_start` for
+    `end_at <= start_at`. They raise field-keyed errors for `start_at` and `end_at`.
+  - Added the optional `now` parameter to `create_event` and `update_event` for
+    deterministic tests.
+  - Updated `create_event` to reject a start that is not in the future, an end not after
+    the start, and capacity below 1.
+  - Updated `update_event` to detect schedule changes. A started event rejects any
+    start or end change with `EVENT_STARTED` on `start_at`. A future event must keep a
+    future start in Iran time and an end after the start. Non-schedule edits remain
+    allowed.
+- In `events/views.py`:
+  - Added `_add_service_errors(form, exc)` to map `ValidationError.message_dict` keys to
+    the same form field, or to form-level errors when the key is not a field.
+  - Used this helper in `create_event` and `edit_event` so Persian errors appear next to
+    the start or end field.
+- In `events/forms.py`:
+  - Added `NativeTimeInput(JalaliTimeWidget)` with `input_type = "time"`, removal of
+    `data-digits`, and `HH:MM` ASCII formatting.
+  - Added `JalaliDateNativeTimeWidget` with `time_widget_class = NativeTimeInput`.
+  - Changed `PersianSplitJalaliDateTimeField` to use that widget and keep the Jalali
+    date picker.
+- In `events/tests.py`:
+  - Added `EventScheduleValidationTests` with 12 tests: yesterday, today with a past
+    hour, today with a future hour, future date, end before start, edit to past start,
+    edit to end before start, started-event schedule rejection, started-event
+    non-schedule edit, Tehran midnight, and field-level error display on create and
+    edit.
+  - Added checks for Jalali form inputs, the `type="time"` input, ASCII time values,
+    and creating/editing an event through the view with time input.
+  - Updated two older tests that prepared a started event through
+    `create_event`/`update_event` with past dates; they now prepare the started event
+    directly in the database, since creating a past event is rejected.
+
+### Corrections and review
+
+- Kept business rules R1-R7 in `events/services.py` and did not change models or add a
+  migration.
+- Kept the Jalali calendar for dates and used the native browser time input only for
+  the time part. The time picker has no custom JavaScript.
+- Removed `data-digits` from the time input so the browser receives valid ASCII time
+  values. The date input keeps its Jalali attributes.
+- Moved the fixed Jalali test date from 2024 to 2030 after adding the future-start rule.
+- Verified that existing registration, cancellation, capacity, and waitlist rules and
+  their tests still pass.
+
+### Verification and result
+
+- Commit: `7a41149`, "Add server-side event datetime validation and native time input".
+- Local verification: `python manage.py check` found no issues;
+  `python manage.py makemigrations --check --dry-run` found no changes; the full suite
+  ran 171 tests and all passed.
+- The GitHub Actions run for this commit completed with success.
+
+## 18. Final integration on main
+
+- Pull request #7 merged the Jalali calendar and datetime validation work into `main`
+  at merge commit `d0e001f`.
+- The `main` branch contains the CI workflow, Jalali calendar support, native time
+  input, server-side schedule validation, and all earlier stages.
+- Final local verification on this code: 171 tests passed, `manage.py check` passed, and
+  `makemigrations --check --dry-run` reported no changes.
+- GitHub Actions run #7 for `d0e001f` completed with success.
+- Documentation was updated after the merge to match the actual implementation.
