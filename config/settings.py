@@ -95,6 +95,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts",
     "events",
+    "jalali_suite",
 ]
 
 MIDDLEWARE = [

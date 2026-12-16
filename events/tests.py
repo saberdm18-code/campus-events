@@ -7,7 +7,15 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from datetime import date, datetime
+
+from django.test import RequestFactory
+from jalali_suite.utils import to_jalali, to_jalali_datetime, format_jalali, normalize_digits
+from jalali_suite.forms import SplitJalaliDateTimeField
 from accounts.models import User
+from events.admin import EventAdmin
+from django.contrib.admin.sites import AdminSite
+from events.forms import EventForm
 from events.models import Event, Registration
 from events import services
 
@@ -37,8 +45,14 @@ def event_payload(start_offset_days=7, capacity=10, title="رویداد تست",
         "capacity": capacity,
     }
     if as_form:
-        data["start_at"] = start_at.strftime("%Y-%m-%dT%H:%M")
-        data["end_at"] = end_at.strftime("%Y-%m-%dT%H:%M")
+        start_jalali = to_jalali(start_at)
+        end_jalali = to_jalali(end_at)
+        data["start_at_0"] = start_jalali.strftime("%Y-%m-%d")
+        data["start_at_1"] = start_at.strftime("%H:%M")
+        data["end_at_0"] = end_jalali.strftime("%Y-%m-%d")
+        data["end_at_1"] = end_at.strftime("%H:%M")
+        del data["start_at"]
+        del data["end_at"]
     return data
 
 
@@ -106,7 +120,8 @@ class OrganizerEventManagementTests(TestCase):
 
     def test_create_event_rejects_bad_schedule(self):
         payload = event_payload(as_form=True)
-        payload["end_at"] = payload["start_at"]
+        payload["end_at_0"] = payload["start_at_0"]
+        payload["end_at_1"] = payload["start_at_1"]
         response = self.client.post(reverse("events:create_event"), payload)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].errors)
@@ -505,3 +520,55 @@ class MyEventsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "رویداد لغو شده")
         self.assertContains(response, "لغو شده")
+
+class JalaliDateSupportTests(TestCase):
+    def test_jalali_to_gregorian_date_conversion(self):
+        self.assertEqual(to_jalali("1403-01-01", jalali=True).togregorian(), date(2024, 3, 20))
+
+    def test_jalali_to_gregorian_datetime_conversion(self):
+        converted = to_jalali_datetime("1403-01-01 12:30:00", jalali=True).togregorian()
+        self.assertEqual(converted.replace(tzinfo=None), datetime(2024, 3, 20, 12, 30, 0))
+
+    def test_persian_and_arabic_digits_are_normalized(self):
+        self.assertEqual(normalize_digits("۱۴۰۳-۰۱-۰۱"), "1403-01-01")
+        self.assertEqual(normalize_digits("١٤٠٣-٠١-٠١"), "1403-01-01")
+
+    def test_event_form_accepts_jalali_input_and_cleans_to_gregorian(self):
+        payload = event_payload(as_form=True)
+        form = EventForm(data=payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsInstance(form.cleaned_data["start_at"], datetime)
+        self.assertIsNotNone(form.cleaned_data["start_at"].tzinfo)
+
+    def test_event_form_rejects_invalid_jalali_date(self):
+        payload = event_payload(as_form=True)
+        payload["start_at_0"] = "1403-13-01"
+        form = EventForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("start_at", form.errors)
+        self.assertIn("تاریخ واردشده معتبر نیست", str(form.errors["start_at"]))
+
+    def test_admin_event_form_uses_jalali_split_field(self):
+        request = RequestFactory().get("/admin/")
+        admin = EventAdmin(Event, AdminSite())
+        form_class = admin.get_form(request)
+        form = form_class()
+        self.assertIsInstance(form.fields["start_at"], SplitJalaliDateTimeField)
+
+    def test_public_detail_displays_jalali_date(self):
+        organizer = make_organizer("jalali_organizer")
+        fixed_start = timezone.make_aware(datetime(2024, 3, 20, 12, 0, 0))
+        event = services.create_event(
+            organizer,
+            title="رویداد جلالی",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=fixed_start,
+            end_at=fixed_start + timedelta(hours=2),
+            location="سالن",
+            capacity=5,
+        )
+        expected = format_jalali(fixed_start)
+        response = self.client.get(reverse("events:event_detail", args=[event.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, expected)

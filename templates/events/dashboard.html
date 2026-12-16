@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load jalali_suite %}
 
 {% block title %}داشبورد برگزارکننده{% endblock %}
 
@@ -25,7 +26,7 @@
         {% for event in events %}
           <tr>
             <td>{{ event.title }}</td>
-            <td>{{ event.start_at }}</td>
+            <td>{{ event.start_at|jalali }}</td>
             <td>{{ event.get_status_display }}</td>
             <td>{{ event.capacity }}</td>
             <td>{{ event.confirmed_count }}</td>
