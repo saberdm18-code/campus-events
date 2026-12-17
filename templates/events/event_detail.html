@@ -4,63 +4,162 @@
 {% block title %}{{ event.title }}{% endblock %}
 
 {% block content %}
+  <nav class="breadcrumb" aria-label="مسیر صفحه">
+    <a href="{% url 'events:event_list' %}">رویدادها</a>
+    <span aria-hidden="true">/</span>
+    <span class="breadcrumb__current">{{ event.title }}</span>
+  </nav>
+
   <article class="event-detail">
-    <h1>{{ event.title }}</h1>
-    <p>{{ event.get_category_display }}</p>
-    <p>{{ event.description }}</p>
-    <dl>
-      <dt>زمان شروع</dt>
-      <dd>{{ event.start_at|jalali }}</dd>
-      <dt>زمان پایان</dt>
-      <dd>{{ event.end_at|jalali }}</dd>
-      <dt>مکان</dt>
-      <dd>{{ event.location }}</dd>
-      <dt>برگزارکننده</dt>
-      <dd>{{ event.organizer }}</dd>
-      <dt>ظرفیت</dt>
-      <dd>{{ event.capacity }}</dd>
-      <dt>تأییدشده</dt>
-      <dd>{{ seat_state.confirmed }}</dd>
-      <dt>باقی‌مانده</dt>
-      <dd>{{ seat_state.remaining }}</dd>
-      <dt>وضعیت</dt>
-      <dd>{{ event.get_status_display }}</dd>
-    </dl>
+    <header class="event-detail__hero">
+      {% include "events/_category_cover.html" with category=event.category %}
+      <div class="event-detail__hero-content">
+        <div class="event-detail__badges">
+          <span class="badge badge--on-dark">{{ event.get_category_display }}</span>
+          {% if seat_state.is_open %}
+            {% if seat_state.is_full %}
+              <span class="badge badge--full-dark">ظرفیت تکمیل</span>
+            {% else %}
+              <span class="badge badge--open-dark">ثبت‌نام باز است</span>
+            {% endif %}
+          {% else %}
+            <span class="badge badge--closed-dark">ثبت‌نام بسته است</span>
+          {% endif %}
+        </div>
+        <h1>{{ event.title }}</h1>
+        <ul class="event-meta event-meta--on-dark">
+          <li class="event-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+              <path d="M8 3v4M16 3v4M3 10h18"></path>
+            </svg>
+            <span>{{ event.start_at|jalali }}</span>
+          </li>
+          <li class="event-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path>
+              <circle cx="12" cy="10" r="2.5"></circle>
+            </svg>
+            <span>{{ event.location }}</span>
+          </li>
+          <li class="event-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 21a8 8 0 0 1 16 0"></path>
+            </svg>
+            <span>{{ event.organizer }}</span>
+          </li>
+        </ul>
+      </div>
+    </header>
 
-    {% if seat_state.registration_status == "confirmed" %}
-      <p>وضعیت ثبت‌نام: تأییدشده</p>
-    {% elif seat_state.registration_status == "waitlisted" %}
-      <p>وضعیت ثبت‌نام: لیست انتظار (موقعیت {{ seat_state.waiting_position }})</p>
-    {% endif %}
-    {% if seat_state.can_cancel %}
-      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
-        {% csrf_token %}
-        <button type="submit">لغو ثبت‌نام</button>
-      </form>
-    {% endif %}
+    <div class="event-detail__layout">
+      <aside class="registration-card" aria-label="ثبت‌نام در رویداد">
+        <h2 class="registration-card__title">وضعیت ثبت‌نام</h2>
 
-    {% if user.is_authenticated and user.is_student %}
-      {% if not seat_state.is_open and not seat_state.registration_status %}
-        <p>زمان برگزاری رویداد فرا رسیده است.</p>
-      {% elif seat_state.is_full and not seat_state.registration_status %}
-        <p>ظرفیت تکمیل شده است.</p>
-      {% endif %}
-      {% if seat_state.can_register %}
-        {% if seat_state.is_full %}
-          <p>با ثبت‌نام، در لیست انتظار قرار خواهید گرفت.</p>
+        <dl class="event-stats">
+          <div>
+            <dt>ظرفیت</dt>
+            <dd>{{ event.capacity }}</dd>
+          </div>
+          <div>
+            <dt>تأییدشده</dt>
+            <dd>{{ seat_state.confirmed }}</dd>
+          </div>
+          <div>
+            <dt>باقی‌مانده</dt>
+            <dd>{{ seat_state.remaining }}</dd>
+          </div>
+        </dl>
+
+        {% if seat_state.registration_status == "confirmed" %}
+          <p class="registration-status registration-status--confirmed">وضعیت ثبت‌نام: تأییدشده</p>
+        {% elif seat_state.registration_status == "waitlisted" %}
+          <p class="registration-status registration-status--waitlisted">وضعیت ثبت‌نام: لیست انتظار (موقعیت {{ seat_state.waiting_position }})</p>
         {% endif %}
-        <form method="post" action="{% url 'events:register_event' event.pk %}">
-          {% csrf_token %}
-          <button type="submit">ثبت‌نام</button>
-        </form>
-      {% elif not seat_state.registration_status and seat_state.is_open %}
-        <p>امکان ثبت‌نام در این رویداد وجود ندارد.</p>
-      {% endif %}
-    {% elif not user.is_authenticated %}
-      {% if seat_state.is_full %}
-        <p>ظرفیت تکمیل شده است.</p>
-      {% endif %}
-      <p><a href="{% url 'accounts:login' %}">برای ثبت‌نام وارد شوید</a></p>
-    {% endif %}
+
+        {% if seat_state.can_cancel %}
+          <form method="post" action="{% url 'events:cancel_registration' event.pk %}" class="registration-actions">
+            {% csrf_token %}
+            <button type="submit">لغو ثبت‌نام</button>
+          </form>
+        {% endif %}
+
+        {% if user.is_authenticated and user.is_student %}
+          {% if not seat_state.is_open and not seat_state.registration_status %}
+            <p class="registration-note">زمان برگزاری رویداد فرا رسیده است.</p>
+          {% elif seat_state.is_full and not seat_state.registration_status %}
+            <p class="registration-note">ظرفیت تکمیل شده است.</p>
+          {% endif %}
+          {% if seat_state.can_register %}
+            {% if seat_state.is_full %}
+              <p class="registration-note">با ثبت‌نام، در لیست انتظار قرار خواهید گرفت.</p>
+            {% endif %}
+            <form method="post" action="{% url 'events:register_event' event.pk %}" class="registration-actions">
+              {% csrf_token %}
+              <button type="submit">ثبت‌نام</button>
+            </form>
+          {% elif not seat_state.registration_status and seat_state.is_open %}
+            <p class="registration-note">امکان ثبت‌نام در این رویداد وجود ندارد.</p>
+          {% endif %}
+        {% elif not user.is_authenticated %}
+          {% if seat_state.is_full %}
+            <p class="registration-note">ظرفیت تکمیل شده است.</p>
+          {% endif %}
+          <p class="registration-cta">
+            <a class="btn" href="{% url 'accounts:login' %}">برای ثبت‌نام وارد شوید</a>
+          </p>
+        {% endif %}
+      </aside>
+
+      <div class="event-detail__main">
+        <section class="detail-section">
+          <h2>دربارهٔ رویداد</h2>
+          {% if event.description %}
+            <div class="event-description">{{ event.description|linebreaks }}</div>
+          {% else %}
+            <p class="registration-note">توضیحی برای این رویداد ثبت نشده است.</p>
+          {% endif %}
+        </section>
+
+        <section class="detail-section">
+          <h2>جزئیات برگزاری</h2>
+          <dl class="detail-grid">
+            <div class="detail-grid__item">
+              <dt>زمان شروع</dt>
+              <dd>{{ event.start_at|jalali }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>زمان پایان</dt>
+              <dd>{{ event.end_at|jalali }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>مکان</dt>
+              <dd>{{ event.location }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>برگزارکننده</dt>
+              <dd>{{ event.organizer }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>وضعیت رویداد</dt>
+              <dd>{{ event.get_status_display }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>ظرفیت</dt>
+              <dd>{{ event.capacity }} نفر</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>تأییدشده</dt>
+              <dd>{{ seat_state.confirmed }}</dd>
+            </div>
+            <div class="detail-grid__item">
+              <dt>باقی‌مانده</dt>
+              <dd>{{ seat_state.remaining }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </div>
   </article>
 {% endblock %}

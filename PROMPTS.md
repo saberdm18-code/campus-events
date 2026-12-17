@@ -482,3 +482,43 @@ browser's native `type="time"` input in organizer create and edit forms.
 - Automated verification: `python manage.py check` found no issues; all 177 tests
   passed; `git diff --check` found no whitespace errors. No model, migration,
   service, URL, form, or database change was made.
+
+## 21. Phase 2: Home, event list, and event detail redesign
+
+- User request: continue the redesign for the home page, the event list page,
+  and the event detail page on a new branch from the latest `origin/main` after
+  Phase 1 was merged. Keep all existing search, filter, capacity, registration,
+  cancellation, waitlist, URL, form, CSRF, and message behavior. Do not modify
+  models, migrations, services, or business rules. Use real event data only and
+  keep the Jalali calendar and date/time inputs intact.
+- In `static/css/base.css`:
+  - Added Phase 2 styles that reuse the Phase 1 tokens and components: badges,
+    home hero layout, category tiles, filter fields, event cards with
+    category-based visual covers, seat statistics, breadcrumbs, event detail
+    hero, detail grid, registration card, and empty state.
+  - Added responsive rules for the new layouts. The detail layout becomes a
+    single column below 900px with the registration card first, and the home
+    hero becomes a single column below 860px.
+- Added reusable templates:
+  - `templates/events/_category_icon.html`: inline SVG icon per event category.
+  - `templates/events/_category_cover.html`: category-based gradient cover with
+    pattern and icon, used in cards and the detail hero.
+  - `templates/events/_event_card.html`: shared event card with title, Jalali
+    start time, location, category, capacity/confirmed/remaining counts, and
+    capacity status badge. Used on the home page and event list.
+- Updated `templates/home.html`, `templates/events/event_list.html`, and
+  `templates/events/event_detail.html` with the new layout while keeping the
+  existing Persian status texts, form methods and actions, CSRF tokens, and
+  registration/cancellation conditions.
+- In `events/views.py`: added a `home` view that calls the existing
+  `services.public_events()` service for the first three events and passes the
+  model category choices. In `config/urls.py`: pointed the home route to this
+  view instead of `TemplateView`. No URL pattern changed.
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 177 tests passed;
+  `git diff --check` found no whitespace errors. Chromium checks at 320, 360,
+  390, 414, 768, 1024, 1280, and 1440 pixels found zero page-level horizontal
+  overflow, zero console errors, and zero failed requests. Search, category
+  filter, home category links, anonymous login prompt, and student registration
+  and cancellation flows worked; the started event detail showed no register
+  action.
