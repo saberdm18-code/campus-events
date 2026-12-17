@@ -567,6 +567,7 @@ class SeatStateTests(ServiceTestBase):
         self.assertEqual(state.confirmed, 0)
         self.assertEqual(state.remaining, 2)
         self.assertFalse(state.is_full)
+        self.assertTrue(state.is_open)
         self.assertIsNone(state.registration_status)
         self.assertTrue(state.can_register)
         self.assertFalse(state.can_cancel)
@@ -598,5 +599,21 @@ class SeatStateTests(ServiceTestBase):
             end_at=start_at + timedelta(hours=2),
         )
         state = services.event_seat_state(started, self.s1)
+        self.assertFalse(state.is_open)
         self.assertFalse(state.can_register)
         self.assertFalse(state.can_cancel)
+
+    def test_seat_state_disallows_cancellation_for_started_confirmed_registration(self):
+        services.register_for_event(self.s1, self.event)
+        start_at = timezone.now() - timedelta(hours=1)
+        Event.objects.filter(pk=self.event.pk).update(
+            start_at=start_at,
+            end_at=start_at + timedelta(hours=2),
+        )
+
+        state = services.event_seat_state(self.event, self.s1)
+
+        self.assertEqual(state.registration_status, Registration.Status.CONFIRMED)
+        self.assertFalse(state.is_open)
+        self.assertFalse(state.can_cancel)
+        self.assertFalse(state.can_register)

@@ -285,6 +285,37 @@ class PublicEventPagesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "برای ثبت‌نام وارد شوید")
 
+    def test_future_open_event_shows_registration_action_not_started_message(self):
+        make_student("future_student")
+        self.client.login(username="future_student", password="StrongPass123!")
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.published_event.pk])
+        )
+
+        register_url = reverse("events:register_event", args=[self.published_event.pk])
+        self.assertTrue(response.context["seat_state"].is_open)
+        self.assertContains(response, f'action="{register_url}"')
+        self.assertNotContains(response, "زمان برگزاری رویداد فرا رسیده است.")
+        self.assertNotContains(response, "امکان ثبت‌نام در این رویداد وجود ندارد.")
+
+    def test_started_event_shows_started_message_without_registration_action(self):
+        make_student("started_student")
+        start_at = timezone.now() - timedelta(hours=1)
+        Event.objects.filter(pk=self.published_event.pk).update(
+            start_at=start_at,
+            end_at=start_at + timedelta(hours=2),
+        )
+        self.client.login(username="started_student", password="StrongPass123!")
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.published_event.pk])
+        )
+
+        register_url = reverse("events:register_event", args=[self.published_event.pk])
+        self.assertContains(response, "زمان برگزاری رویداد فرا رسیده است.")
+        self.assertNotContains(response, f'action="{register_url}"')
+
 
 class StudentRegistrationTests(TestCase):
     def setUp(self):
@@ -429,6 +460,66 @@ class StudentRegistrationTests(TestCase):
             reverse("events:cancel_registration", args=[self.event.pk])
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_future_confirmed_registration_shows_cancel_action(self):
+        services.register_for_event(self.student, self.event)
+        self.client.login(username="student", password="StrongPass123!")
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.event.pk])
+        )
+
+        cancel_url = reverse("events:cancel_registration", args=[self.event.pk])
+        self.assertContains(response, "وضعیت ثبت‌نام: تأییدشده")
+        self.assertContains(response, f'action="{cancel_url}"')
+        self.assertContains(response, "لغو ثبت‌نام")
+
+    def test_started_event_hides_cancel_action_for_confirmed_registration(self):
+        services.register_for_event(self.student, self.event)
+        start_at = timezone.now() - timedelta(hours=1)
+        Event.objects.filter(pk=self.event.pk).update(
+            start_at=start_at,
+            end_at=start_at + timedelta(hours=2),
+        )
+        self.client.login(username="student", password="StrongPass123!")
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[self.event.pk])
+        )
+
+        cancel_url = reverse("events:cancel_registration", args=[self.event.pk])
+        self.assertContains(response, "وضعیت ثبت‌نام: تأییدشده")
+        self.assertNotContains(response, f'action="{cancel_url}"')
+        self.assertNotContains(response, "لغو ثبت‌نام")
+
+    def test_started_event_hides_cancel_action_for_waitlisted_registration(self):
+        full_event = services.create_event(
+            self.organizer,
+            title="رویداد شروع‌شده پُر",
+            description="توضیحات",
+            category=Event.Category.SEMINAR,
+            start_at=timezone.now() + timedelta(days=7),
+            end_at=timezone.now() + timedelta(days=7, hours=2),
+            location="سالن",
+            capacity=1,
+        )
+        services.register_for_event(self.student, full_event)
+        services.register_for_event(self.other_student, full_event)
+        start_at = timezone.now() - timedelta(hours=1)
+        Event.objects.filter(pk=full_event.pk).update(
+            start_at=start_at,
+            end_at=start_at + timedelta(hours=2),
+        )
+        self.client.login(username="other", password="StrongPass123!")
+
+        response = self.client.get(
+            reverse("events:event_detail", args=[full_event.pk])
+        )
+
+        cancel_url = reverse("events:cancel_registration", args=[full_event.pk])
+        self.assertContains(response, "وضعیت ثبت‌نام: لیست انتظار (موقعیت 1)")
+        self.assertNotContains(response, f'action="{cancel_url}"')
+        self.assertNotContains(response, "لغو ثبت‌نام")
 
 
 class MyEventsTests(TestCase):
