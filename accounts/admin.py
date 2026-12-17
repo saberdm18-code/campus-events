@@ -9,7 +9,7 @@ from accounts.models import User
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     fieldsets = BaseUserAdmin.fieldsets + (
-        ("Role", {"fields": ("role",)}),
+        ("نقش", {"fields": ("role",)}),
     )
     list_display = ("username", "email", "role", "is_staff", "is_active")
     list_filter = ("role", "is_staff", "is_active", "is_superuser")
@@ -17,7 +17,7 @@ class UserAdmin(BaseUserAdmin):
     list_editable = ("role",)
     actions = ("give_organizer_role",)
 
-    @admin.action(description="Give organizer role")
+    @admin.action(description="اعطای نقش برگزارکننده")
     def give_organizer_role(self, request, queryset):
         for user in queryset:
             if user.pk != request.user.pk:

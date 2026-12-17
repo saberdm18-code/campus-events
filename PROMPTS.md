@@ -693,3 +693,63 @@ browser's native `type="time"` input in organizer create and edit forms.
   event filter, student registration and cancellation, and mobile and desktop
   interactions all worked. Temporary test data was removed and the development
   database was restored.
+
+## 25. Phase 6: Django Admin redesign
+
+- User request: on a new branch from the latest `origin/main` after Phase 5
+  PR #14 was merged, redesign the existing Django Admin interface to match the
+  Campus Events identity: Persian RTL layout, Vazirmatn typography, the navy,
+  blue, and white palette, improved sidebar and dashboard, modern tables,
+  search, filters, pagination, actions, forms, messages, validation errors,
+  login page, and responsive behavior. Keep Django's built-in Admin and all
+  model registrations, permissions, role restrictions, search, filters,
+  ordering, pagination, bulk actions, and admin workflows. Do not modify
+  business logic, models, or public pages, and do not add frontend frameworks
+  or planned new features.
+- Added `templates/admin/base_site.html` with custom Persian branding, a custom
+  header account area, and the Vazirmatn font, which loads `static/css/admin.css`
+  after the built-in admin styles and loads `static/js/forms.js` and
+  `static/js/admin.js`. All links, the password-change link, the view-site
+  link, the logout form, and CSRF tokens match the built-in admin header.
+- Added `templates/admin/login.html` with a centered card on the brand gradient,
+  preserving the form action, field names, hidden `next`, error rendering,
+  password-reset link condition, and CSRF token.
+- Added `templates/admin/index.html` with a custom dashboard header, app cards
+  built from the existing `app_list` links, and the existing recent-actions
+  block. Added `templates/admin/search_form.html` with the same GET fields,
+  hidden parameters, result count, help text, and translated labels.
+- Added `static/css/admin.css` using the Phase 1 design tokens for the admin
+  header, sidebar, breadcrumbs, dashboard cards, tables, search bar, action
+  bar, filters, pagination, forms, fieldsets, field errors, submit
+  row, messages, selector widget, delete and history pages, login card, and
+  Jalali date picker. Rules are scoped to admin pages and loaded after the
+  built-in styles so the public site is unchanged.
+- Added `static/js/admin.js` for the mobile navigation drawer with a backdrop,
+  close button, Escape key, and close-on-navigation behavior. The existing
+  Django `nav_sidebar.js` toggle still stores and restores the desktop sidebar
+  state.
+- Updated `accounts/admin.py` and `accounts/apps.py` / `events/apps.py` for
+  Persian app names, the role fieldset title, and the organizer-role action
+  description. Permissions, action behavior, model registration, list display,
+  filters, read-only fields, and admin rules were not changed.
+- Updated `static/js/forms.js` so the stray-click guard only applies on small
+  screens, where the centered picker can receive the opening click. This keeps
+  the Phase 5 picker behavior and prevents blocking clicks on admin forms.
+- No models, migrations, views, services, URLs, or business rules were changed.
+  No new dependency or frontend framework was added.
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 177 tests passed;
+  `git diff --check` found no whitespace errors. Chromium checks at 320, 360,
+  390, 414, 768, 1024, 1280, and 1440 pixels found zero page-level horizontal
+  overflow and zero failed requests on the admin login, dashboard, user list,
+  user change, user add, event list, event change, registration list,
+  registration change, delete confirmation, group list, history, and password
+  change pages. Login (valid and invalid), logout, dashboard and sidebar
+  navigation, desktop sidebar toggle, mobile drawer (button, backdrop, Escape,
+  link), search, role and status filters, pagination (tested with 100+ rows),
+  add/edit/delete user, event edit and validation errors, Jalali picker open,
+  selection and positioning, bulk organizer-role action, and student/organizer
+  access denial were verified. Temporary test data was removed and the
+  development database was restored. Django Admin's built-in
+  `RelatedObjectLookups.js` still logs its own `unload` permission-policy notice
+  in Chromium; no application or redesign script errors were seen.

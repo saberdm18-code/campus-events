@@ -1,0 +1,71 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | مدیریت رویدادهای دانشگاه{% endblock %}
+
+{% block extrastyle %}
+  <link rel="stylesheet" href="{% static 'jalali_suite/css/vazirmatn.css' %}">
+{% endblock %}
+
+{% block responsive %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="{% static 'js/forms.js' %}" defer></script>
+  <script src="{% static 'js/admin.js' %}" defer></script>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="admin-brand" title="پنل مدیریت رویدادهای دانشگاه">
+    <span class="admin-brand__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+        <path d="M3 10h18M8 3v4M16 3v4"></path>
+        <path d="M8.5 14.5l2.2 2.2 4.8-4.8"></path>
+      </svg>
+    </span>
+    <span class="admin-brand__text">
+      <span class="admin-brand__title">پنل مدیریت</span>
+      <span class="admin-brand__subtitle">رویدادهای دانشگاه</span>
+    </span>
+  </a>
+</div>
+{% endblock %}
+
+{% block usertools %}
+{% if has_permission %}
+<div id="user-tools">
+  <span class="admin-user-chip">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4"></circle>
+      <path d="M4 20c1.6-3.6 4.4-5.4 8-5.4s6.4 1.8 8 5.4"></path>
+    </svg>
+    <strong>{% firstof user.get_short_name user.get_username %}</strong>
+  </span>
+  <nav class="admin-user-links" aria-label="پیوندهای حساب کاربری">
+    {% if site_url %}
+      <a href="{{ site_url }}">مشاهده سایت</a>
+    {% endif %}
+    {% if user.is_active and user.is_staff %}
+      {% url 'django-admindocs-docroot' as docsroot %}
+      {% if docsroot %}
+        <a href="{{ docsroot }}">مستندات</a>
+      {% endif %}
+    {% endif %}
+    {% if user.has_usable_password %}
+      <a href="{% url 'admin:password_change' %}">تغییر رمز عبور</a>
+    {% endif %}
+    <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+      {% csrf_token %}
+      <button type="submit">خروج</button>
+    </form>
+  </nav>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
