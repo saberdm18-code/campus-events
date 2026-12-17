@@ -2524,95 +2524,6 @@ body.login {
   float: none;
 }
 
-/* Selector refinement: arrow buttons and full-width choose/remove-all */
-.selector-available-title .helptext,
-.selector-chosen-title .helptext {
-  display: none;
-}
-
-.selector ul.selector-chooser li {
-  display: flex;
-}
-
-.selector-add,
-.selector-remove {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  min-height: 2.4rem;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 0.65rem;
-  background: #fff;
-  background-image: none !important;
-  color: transparent;
-  font-size: 0;
-  line-height: 1;
-  text-indent: 0;
-  overflow: hidden;
-  box-shadow: var(--shadow-xs);
-}
-
-.selector-add::before,
-.selector-remove::before {
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.selector-add::before {
-  content: "←";
-  color: var(--color-accent-strong);
-}
-
-.selector-remove::before {
-  content: "→";
-  color: var(--color-text-muted);
-}
-
-.selector-add:hover,
-.selector-remove:hover {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-}
-
-.selector button.selector-chooseall,
-.selector button.selector-clearall {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: auto;
-  min-height: 2.3rem;
-  margin: 0.5rem 0;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  background-image: none;
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.6;
-  text-align: center;
-  text-decoration: none;
-  text-indent: 0;
-  overflow: visible;
-  white-space: normal;
-  box-shadow: none;
-}
-
-.selector button.selector-chooseall:hover,
-.selector button.selector-clearall:hover {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-}
-
 /* Date and time fields in admin forms */
 .form-row p.datetime {
   display: flex;
@@ -2786,6 +2697,81 @@ body.login {
   align-items: center;
   min-height: 2.5rem;
   font-weight: 600;
+}
+
+/* Selector refinement: arrow buttons and full-width choose/remove-all */
+.selector-available-title .helptext,
+.selector-chosen-title .helptext {
+  display: none;
+}
+
+.selector ul.selector-chooser li {
+  display: flex;
+}
+
+.selector-add,
+.selector-remove {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-image: none !important;
+  color: transparent;
+  font-size: 0;
+  line-height: 1;
+  text-indent: 0;
+  overflow: hidden;
+}
+
+.selector-add::before,
+.selector-remove::before {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.selector-add::before {
+  content: "←";
+  color: var(--color-accent-strong);
+}
+
+.selector-remove::before {
+  content: "→";
+  color: var(--color-text-muted);
+}
+
+.selector button.selector-chooseall,
+.selector button.selector-clearall {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  min-height: 2.3rem;
+  margin: 0.5rem 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  background-image: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  text-decoration: none;
+  text-indent: 0;
+  overflow: visible;
+  white-space: normal;
+  box-shadow: none;
+}
+
+.selector button.selector-chooseall:hover,
+.selector button.selector-clearall:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
 }
 
 /* Selector (filter_horizontal) widget */
@@ -2982,11 +2968,6 @@ body.login {
 
 .selector-chosen .list-footer-display {
   display: none;
-}
-
-.selector-available .selector-filter input,
-.selector-chosen .selector-filter input {
-  width: 100%;
 }
 
 /* Jalali date/time widgets inside admin forms ------------------------------ */
@@ -3281,9 +3262,7 @@ body.login {
   fieldset .inline-heading {
     padding: 0.85rem 1rem;
   }
-}
 
-@media (max-width: 900px) {
   .selector {
     flex-direction: column;
   }
@@ -3407,10 +3386,6 @@ body.login {
     width: 100%;
   }
 
-  #result_list {
-    min-width: 40rem;
-  }
-
   .form-row {
     padding: 0.8rem 0.9rem;
   }
@@ -3443,34 +3418,6 @@ body.login {
     gap: 1rem;
   }
 
-  .selector {
-    flex-direction: column;
-  }
-
-  .selector-available,
-  .selector-chosen {
-    flex: 0 0 auto;
-    width: 100%;
-  }
-
-  .selector select {
-    height: 10rem;
-    min-height: 10rem;
-  }
-
-  .selector ul.selector-chooser {
-    flex-direction: row;
-    align-self: center;
-    width: auto;
-  }
-
-  .selector-add::before {
-    content: "↓";
-  }
-
-  .selector-remove::before {
-    content: "↑";
-  }
 }
 
 @media (max-width: 600px) {
