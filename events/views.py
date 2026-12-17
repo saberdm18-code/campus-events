@@ -127,6 +127,15 @@ def cancel_event(request, pk):
     return redirect("events:dashboard")
 
 
+def home(request):
+    events = list(services.public_events()[:3])
+    return render(
+        request,
+        "home.html",
+        {"events": events, "categories": Event.Category.choices},
+    )
+
+
 def event_list(request):
     search = request.GET.get("q", "").strip()
     category = request.GET.get("category", "").strip()
