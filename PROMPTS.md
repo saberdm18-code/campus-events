@@ -753,3 +753,44 @@ browser's native `type="time"` input in organizer create and edit forms.
   development database was restored. Django Admin's built-in
   `RelatedObjectLookups.js` still logs its own `unload` permission-policy notice
   in Chromium; no application or redesign script errors were seen.
+- Follow-up localization pass completed all remaining user-facing English
+  text found in Django Admin:
+  - Added Persian-only project catalogs `locale/fa/LC_MESSAGES/django.po` and
+    `djangojs.po` (with compiled `.mo` files) and `LOCALE_PATHS` in
+    `config/settings.py`. These fill missing or empty Django 5.2 Persian
+    admin/auth strings (empty changelist and add forms, reset/set password
+    labels, raw/usable password help and validation errors including the
+    plural short-password message, LDAP-free login help, hold-down override)
+    and admin JavaScript selector labels, buttons, footer text, plurals, and
+    calendar strings. Two admin action confirmation messages that mixed
+    English `OK`, `Save`, and `Go` into Persian text were also overridden. No
+    English locale or language-switching infrastructure was added.
+  - In `accounts/admin.py`, translated the permission labels in the user and
+    group multi-select widgets, added a Persian admin password-change help
+    text/warning variant that removes the English "If disabled..." warning,
+    used list-display boolean status columns with the same icons and Persian
+    alt text, and re-registered the built-in `Group` admin with translated
+    permission labels. No model, stored permission, or authorization rule was
+    changed.
+  - In `events/admin.py`, empty registration date columns now show `-`
+    instead of the English word `None`.
+  - Added `templates/404.html`, a Persian RTL 404 page for unknown URLs when
+    `DEBUG` is off. With `DEBUG=True`, Django's technical debug 404 page is
+    still shown in English; that is a developer debug page, not production
+    admin UI.
+  - Browser and catalog audit covered login errors and non-staff redirect,
+    dashboard and recent actions, all changelists and add/change forms,
+    success messages and validation errors for users, groups, events, and
+    registrations, password change (usable and unusable passwords), delete
+    confirmations including protected objects, bulk actions with and without
+    a selection, history, select-filter widgets, admin 404, JavaScript
+    catalog strings, and server-side catalog strings. Remaining Latin text in
+    rendered admin pages was limited to user data (usernames, emails, event
+    titles, role values), masked password hashes, and technical
+    identifiers/placeholders such as `pbkdf2_sha256` and format tokens; those
+    are data or technical values, not translatable UI labels.
+  - Rechecked all eight viewport widths after these changes: 320, 360, 390,
+    414, 768, 1024, 1280, and 1440 pixels had zero page-level horizontal
+    overflow, zero console errors, and zero failed requests on the admin
+    login, dashboard, user list/change/add, event list/change, registration
+    list, and delete confirmation pages.

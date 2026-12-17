@@ -1,0 +1,85 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Campus Events\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 00:00+0330\n"
+"PO-Revision-Date: 2026-12-17 00:00+0330\n"
+"Last-Translator: Campus Events\n"
+"Language-Team: Persian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fa\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Select this object for an action - {}"
+msgstr "انتخاب این مورد برای اجرای یک اقدام - {}"
+
+msgid "Breadcrumbs"
+msgstr "مسیر راهنما"
+
+msgid "Model name"
+msgstr "نام مدل"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "لطفاً خطای زیر را اصلاح کنید."
+msgstr[1] "لطفاً خطاهای زیر را اصلاح کنید."
+
+msgid "This action will <strong>enable</strong> password-based authentication for this user."
+msgstr "این اقدام احراز هویت با گذرواژه را برای این کاربر <strong>فعال</strong> می‌کند."
+
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "مورد"
+msgstr[1] "موارد"
+
+msgid "In case you’ve forgotten, you are:"
+msgstr "اگر فراموش کرده‌اید، نام کاربری شما این است:"
+
+msgid "Reset password"
+msgstr "بازنشانی گذرواژه"
+
+msgid "Set password"
+msgstr "تنظیم گذرواژه"
+
+msgid "Set password: %s"
+msgstr "تنظیم گذرواژه: %s"
+
+msgid "Raw passwords are not stored, so there is no way to see the user’s password."
+msgstr "گذرواژه‌ها به صورت خام ذخیره نمی‌شوند؛ بنابراین راهی برای دیدن گذرواژهٔ این کاربر وجود ندارد."
+
+msgid "Enable password-based authentication for this user by setting a password."
+msgstr "برای فعال کردن احراز هویت با گذرواژه برای این کاربر، یک گذرواژه تنظیم کنید."
+
+msgid "Password-based authentication"
+msgstr "احراز هویت با گذرواژه"
+
+msgid "Whether the user will be able to authenticate using a password or not. If disabled, they may still be able to authenticate using other backends, such as Single Sign-On or LDAP."
+msgstr "مشخص می‌کند که کاربر بتواند با گذرواژه احراز هویت کند یا نه. در صورت غیرفعال بودن، ممکن است همچنان بتواند از روش‌های احراز هویت دیگر مانند ورود یکپارچه یا سامانه‌های سازمانی استفاده کند."
+
+msgid "Enabled"
+msgstr "فعال"
+
+msgid "Disabled"
+msgstr "غیرفعال"
+
+msgid "Password-based authentication was disabled."
+msgstr "احراز هویت با گذرواژه غیرفعال شد."
+
+msgid "Conflicting form data submitted. Please try again."
+msgstr "داده‌های ناسازگار در فرم ارسال شد. لطفاً دوباره تلاش کنید."
+
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural "This password is too short. It must contain at least %d characters."
+msgstr[0] "این گذرواژه خیلی کوتاه است. باید دست‌کم %d نویسه داشته باشد."
+msgstr[1] "این گذرواژه خیلی کوتاه است. باید دست‌کم %d نویسه داشته باشد."
+
+msgid "salt"
+msgstr "نمک"
+
+msgid "hash"
+msgstr "هش"
+
+msgid "Hold down “Control”, or “Command” on a Mac, to select more than one."
+msgstr "برای انتخاب بیش از یک مورد، کلید کنترل یا فرمان را روی مک نگه دارید."

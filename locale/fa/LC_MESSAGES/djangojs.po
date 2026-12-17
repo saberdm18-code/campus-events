@@ -1,0 +1,176 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Campus Events Admin JS\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 00:00+0330\n"
+"PO-Revision-Date: 2026-12-17 00:00+0330\n"
+"Last-Translator: Campus Events Admin JS\n"
+"Language-Team: Persian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fa\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Choose %s by selecting them and then select the \"Choose\" arrow button."
+msgstr "برای انتخاب %s، آن‌ها را برگزینید و سپس دکمهٔ فلش «انتخاب» را بزنید."
+
+msgid "Choose all %s"
+msgstr "انتخاب همهٔ %s"
+
+msgid "Choose selected %s"
+msgstr "انتخاب %sهای برگزیده"
+
+msgid "Remove selected %s"
+msgstr "حذف %sهای برگزیده"
+
+msgid "Remove %s by selecting them and then select the \"Remove\" arrow button."
+msgstr "برای حذف %s، آن‌ها را برگزینید و سپس دکمهٔ فلش «حذف» را بزنید."
+
+msgid "Type into this box to filter down the list of selected %s."
+msgstr "برای غربال فهرست %sهای انتخاب‌شده در این جعبه تایپ کنید."
+
+msgid "(click to clear)"
+msgstr "(برای پاک کردن کلیک کنید)"
+
+msgid "Remove all %s"
+msgstr "حذف همهٔ %s"
+
+msgid "%s selected option not visible"
+msgid_plural "%s selected options not visible"
+msgstr[0] "%s گزینهٔ انتخاب‌شده نمایان نیست"
+msgstr[1] "%s گزینهٔ انتخاب‌شده نمایان نیستند"
+
+msgid "December"
+msgstr "دسامبر"
+
+msgid "Monday"
+msgstr "دوشنبه"
+
+msgid "Tuesday"
+msgstr "سه‌شنبه"
+
+msgid "Wednesday"
+msgstr "چهارشنبه"
+
+msgid "Thursday"
+msgstr "پنجشنبه"
+
+msgid "Friday"
+msgstr "جمعه"
+
+msgid "Saturday"
+msgstr "شنبه"
+
+msgid "Sunday"
+msgstr "یکشنبه"
+
+msgctxt "abbrev. month January"
+msgid "Jan"
+msgstr "ژانویه"
+
+msgctxt "abbrev. month February"
+msgid "Feb"
+msgstr "فوریه"
+
+msgctxt "abbrev. month March"
+msgid "Mar"
+msgstr "مارس"
+
+msgctxt "abbrev. month April"
+msgid "Apr"
+msgstr "آوریل"
+
+msgctxt "abbrev. month May"
+msgid "May"
+msgstr "مه"
+
+msgctxt "abbrev. month June"
+msgid "Jun"
+msgstr "ژوئن"
+
+msgctxt "abbrev. month July"
+msgid "Jul"
+msgstr "ژوئیه"
+
+msgctxt "abbrev. month August"
+msgid "Aug"
+msgstr "اوت"
+
+msgctxt "abbrev. month September"
+msgid "Sep"
+msgstr "سپتامبر"
+
+msgctxt "abbrev. month October"
+msgid "Oct"
+msgstr "اکتبر"
+
+msgctxt "abbrev. month November"
+msgid "Nov"
+msgstr "نوامبر"
+
+msgctxt "abbrev. month December"
+msgid "Dec"
+msgstr "دسامبر"
+
+msgctxt "abbrev. day Sunday"
+msgid "Sun"
+msgstr "یکشنبه"
+
+msgctxt "one letter Sunday"
+msgid "ی"
+msgstr "ی"
+
+msgctxt "abbrev. day Monday"
+msgid "Mon"
+msgstr "دوشنبه"
+
+msgctxt "one letter Monday"
+msgid "د"
+msgstr "د"
+
+msgctxt "abbrev. day Tuesday"
+msgid "Tue"
+msgstr "سه‌شنبه"
+
+msgctxt "one letter Tuesday"
+msgid "س"
+msgstr "س"
+
+msgctxt "abbrev. day Wednesday"
+msgid "Wed"
+msgstr "چهارشنبه"
+
+msgctxt "one letter Wednesday"
+msgid "چ"
+msgstr "چ"
+
+msgctxt "abbrev. day Thursday"
+msgid "Thur"
+msgstr "پنجشنبه"
+
+msgctxt "one letter Thursday"
+msgid "پ"
+msgstr "پ"
+
+msgctxt "abbrev. day Friday"
+msgid "Fri"
+msgstr "جمعه"
+
+msgctxt "one letter Friday"
+msgid "ج"
+msgstr "ج"
+
+msgctxt "abbrev. day Saturday"
+msgid "Sat"
+msgstr "شنبه"
+
+msgctxt "one letter Saturday"
+msgid "ش"
+msgstr "ش"
+
+msgid "You have selected an action, and you haven’t made any changes on individual fields. You’re probably looking for the Go button rather than the Save button."
+msgstr "شما یک اقدام را انتخاب کرده‌اید، ولی تغییراتی در فیلدهای شخصی وارد نکرده‌اید. احتمالاً به جای دکمهٔ ذخیره به دنبال دکمهٔ برو می‌گردید."
+
+msgid "You have selected an action, but you haven’t saved your changes to individual fields yet. Please click OK to save. You’ll need to re-run the action."
+msgstr "شما یک اقدام را انتخاب کرده‌اید، ولی تغییراتی که در فیلدهای شخصی وارد کرده‌اید هنوز ذخیره نشده‌اند. لطفاً برای ذخیره کردن تغییرات دکمهٔ تأیید را بزنید. لازم است که اقدام را دوباره اجرا کنید."
