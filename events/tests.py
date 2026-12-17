@@ -50,9 +50,9 @@ def event_payload(start_offset_days=7, capacity=10, title="رویداد تست",
         start_jalali = to_jalali(start_at)
         end_jalali = to_jalali(end_at)
         data["start_at_0"] = start_jalali.strftime("%Y-%m-%d")
-        data["start_at_1"] = start_at.strftime("%H:%M")
+        data["start_at_1"] = timezone.localtime(start_at).strftime("%H:%M")
         data["end_at_0"] = end_jalali.strftime("%Y-%m-%d")
-        data["end_at_1"] = end_at.strftime("%H:%M")
+        data["end_at_1"] = timezone.localtime(end_at).strftime("%H:%M")
         del data["start_at"]
         del data["end_at"]
     return data

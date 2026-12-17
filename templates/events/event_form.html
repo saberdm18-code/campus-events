@@ -54,7 +54,7 @@
             </label>
             {{ form.category }}
             {% if form.category.errors %}
-              <ul class="errorlist" role="alert">
+              <ul class="errorlist" id="{{ form.category.id_for_label }}-errors" role="alert">
                 {% for error in form.category.errors %}<li>{{ error }}</li>{% endfor %}
               </ul>
             {% endif %}
@@ -87,7 +87,7 @@
                 <span class="form-field__hint">تاریخ شمسی و ساعت</span>
                 {{ field }}
                 {% if field.errors %}
-                  <ul class="errorlist" role="alert">
+                  <ul class="errorlist" id="{{ field.id_for_label }}-errors" role="alert">
                     {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
                   </ul>
                 {% endif %}
@@ -114,9 +114,9 @@
               {% if form.capacity.field.required %}<span class="form-field__required" aria-hidden="true">*</span>{% endif %}
             </label>
             {{ form.capacity }}
-            <span class="form-field__hint">حداقل ۱ نفر. ظرفیت نمی‌تواند کمتر از تعداد ثبت‌نام‌های تأییدشده باشد. اگر ظرفیت تکمیل شود، دانشجویان به لیست انتظار می‌روند.</span>
+            <span class="form-field__hint" id="{{ form.capacity.id_for_label }}-hint">حداقل ۱ نفر. ظرفیت نمی‌تواند کمتر از تعداد ثبت‌نام‌های تأییدشده باشد. اگر ظرفیت تکمیل شود، دانشجویان به لیست انتظار می‌روند.</span>
             {% if form.capacity.errors %}
-              <ul class="errorlist" role="alert">
+              <ul class="errorlist" id="{{ form.capacity.id_for_label }}-errors" role="alert">
                 {% for error in form.capacity.errors %}<li>{{ error }}</li>{% endfor %}
               </ul>
             {% endif %}

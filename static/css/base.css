@@ -3209,3 +3209,403 @@ main > p {
     font-size: 1rem;
   }
 }
+
+/* Phase 5: Jalali calendar and responsive forms --------------------------- */
+
+/* Shared form controls */
+.form-field label,
+.auth-form label {
+  margin-bottom: 0.45rem;
+  line-height: 1.6;
+}
+
+.form-field__required {
+  margin-inline-start: 0.1rem;
+  font-weight: 700;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="time"],
+select,
+textarea {
+  border-color: var(--color-border-strong);
+  font-size: 1rem;
+}
+
+input[type="time"] {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+select {
+  padding-inline-end: 2.35rem;
+  padding-inline-start: 0.9rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.85rem center;
+  background-size: 1rem;
+}
+
+select:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e293b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+  box-shadow: none;
+}
+
+input[type="checkbox"]:focus,
+input[type="radio"]:focus {
+  box-shadow: none;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.form-field .datetime input {
+  min-height: 2.875rem;
+}
+
+.form-field--error label {
+  color: var(--color-danger);
+}
+
+.form-field--error input,
+.form-field--error select,
+.form-field--error textarea {
+  border-color: #f87171;
+  background-color: #fffafa;
+}
+
+.form-field--error input:focus,
+.form-field--error select:focus,
+.form-field--error textarea:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.12);
+}
+
+.form-field--error input:disabled,
+.form-field--error select:disabled,
+.form-field--error textarea:disabled {
+  background-color: var(--color-surface-muted);
+}
+
+.form-field .helptext {
+  color: var(--color-text-muted);
+  line-height: 1.8;
+}
+
+.form-field .helptext:has(ul) {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.form-field .helptext ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+
+.form-field .helptext li + li {
+  margin-top: 0.15rem;
+}
+
+.errorlist {
+  line-height: 1.8;
+}
+
+.errorlist li {
+  padding-inline-start: 0.1rem;
+}
+
+.form-alert {
+  line-height: 1.8;
+}
+
+.auth-form .form-field + .form-field {
+  margin-top: 0;
+}
+
+.auth-form__submit,
+.organizer-form__actions button {
+  min-height: 3rem;
+}
+
+/* Submit loading and disabled states */
+.btn.is-loading,
+form button.is-loading {
+  cursor: progress;
+  pointer-events: none;
+}
+
+.btn.is-loading::after,
+form button.is-loading::after {
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: button-spin 0.7s linear infinite;
+}
+
+form button:not(.link-button):disabled.is-loading,
+.btn:disabled.is-loading {
+  opacity: 0.75;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Keep event and auth forms readable on wide desktop screens */
+.organizer-form-card {
+  max-width: 48rem;
+}
+
+.auth-form {
+  max-width: 100%;
+}
+
+/* Jalali date picker (package styles are loaded after this file) */
+.jalali-suite-datepicker.jalali-suite-datepicker {
+  width: 20rem;
+  max-width: calc(100vw - 1rem);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+  z-index: 1100;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__header {
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control {
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--color-navy-900);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control button {
+  flex: 0 0 auto;
+  width: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-navy-700);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control button:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker button:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__week {
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-accent-soft);
+  color: var(--color-navy-700);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__week span:last-child {
+  color: var(--color-danger);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days {
+  gap: 0.15rem;
+  padding: 0.5rem 0.4rem;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days button {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days button:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days .is-today {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days .is-selected,
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days .is-selected:hover,
+.jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days .is-selected:focus-visible {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer {
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem 0.65rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer button {
+  flex: 1 1 0;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer button[data-clear] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-navy-900);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer button[data-clear]:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-muted);
+  color: var(--color-navy-900);
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer button[data-today] {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.jalali-suite-datepicker.jalali-suite-datepicker footer button[data-today]:hover {
+  border-color: transparent;
+  background: var(--color-accent-strong);
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .jalali-suite-datepicker.jalali-suite-datepicker {
+    width: calc(100vw - 1.5rem);
+    max-width: 20rem;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days button {
+    width: 100%;
+    height: auto;
+    min-height: 2.5rem;
+    aspect-ratio: auto;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker footer button {
+    min-height: 2.75rem;
+  }
+
+  .auth-form__submit,
+  .organizer-form__actions button {
+    min-height: 2.875rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .jalali-suite-datepicker.jalali-suite-datepicker {
+    width: calc(100vw - 1rem);
+    max-width: 19rem;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days {
+    gap: 0.1rem;
+    padding: 0.4rem 0.3rem;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__days button {
+    min-height: 2.4rem;
+    font-size: 0.85rem;
+  }
+
+  .jalali-suite-datepicker.jalali-suite-datepicker .jalali-suite-datepicker__control button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
