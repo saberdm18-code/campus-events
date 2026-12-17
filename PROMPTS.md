@@ -570,3 +570,64 @@ browser's native `type="time"` input in organizer create and edit forms.
   mobile and desktop navigation, real dashboard data (confirmed, waitlisted
   position, cancelled event, and counts), cancellation from event detail, and
   the empty dashboard state all worked.
+
+## 23. Phase 4: Organizer dashboard and event management redesign
+
+- User request: on a new branch from the latest `origin/main` after Phase 3 was
+  merged, redesign only the organizer dashboard, create event page, edit event
+  page, and participants/waitlist page. Keep Persian RTL, the Phase 1 design
+  tokens, and the Phase 2/3 visual language. Preserve permissions, URLs, form
+  methods and field names, CSRF protection, Jalali date and time inputs,
+  validation messages, cancellation behavior, and service-layer rules. Do not
+  redesign student pages or Django Admin and do not add the planned new
+  features.
+- In `templates/events/dashboard.html`:
+  - Replaced the table with event cards that show title, category icon and
+    label, status badge, Jalali start time, location, capacity, confirmed
+    registrations, remaining seats, and waiting-list count from real data.
+  - Added badges for published, cancelled, and started events, summary chips
+    for published/cancelled/confirmed/waitlisted totals, and clear actions for
+    viewing (published events), editing, participants, and cancelling
+    (existing POST form with CSRF token, shown for published events).
+  - Kept the existing empty-state text and added a primary create button.
+- In `templates/events/event_form.html` and the new partial
+  `templates/events/_form_field.html`:
+  - Reorganized the form into three sections: event information, schedule,
+    and registration capacity.
+  - Added Persian labels, required markers, hints for the Jalali date and time
+    fields, field errors, and non-field errors while preserving all field
+    names, widgets, the Jalali date picker, `type="time"` inputs, and
+    `novalidate`.
+  - Kept the POST form, CSRF token, success messages, and redirect to the
+    dashboard after saving.
+- In `templates/events/participants.html`:
+  - Added summary chips and separate sections for confirmed participants,
+    the waiting list with numbered positions, and cancelled registrations
+    when any exist.
+  - Kept student usernames, statuses, registration times, and cancellation
+    times, with clear status badges and empty-state notes.
+- In `events/views.py`:
+  - `dashboard` now computes each event's remaining seats and started state
+    from existing fields, plus summary counts for display. `events` keeps the
+    same Event objects.
+  - `participants` groups the existing registrations into confirmed,
+    waitlisted (with order-based positions), and cancelled lists for display.
+    `registrations` is still passed unchanged. No service-layer change.
+- In `static/css/base.css`:
+  - Added Phase 4 styles using existing tokens for organizer summary chips,
+    organizer event cards, sectioned forms, and participant sections, with
+    responsive rules for mobile, tablet, laptop, and desktop. Existing rules
+    for other pages were kept intact.
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 177 tests passed;
+  `git diff --check` found no whitespace errors. Chromium checks at 320, 360,
+  390, 414, 768, 1024, 1280, and 1440 pixels found zero page-level horizontal
+  overflow, zero console errors, and zero failed requests on the organizer
+  dashboard, create page, edit page, and participants page. Organizer
+  permissions (anonymous redirect, student 403, other organizer 403 on edit
+  and participants) were enforced. Event creation, edit, cancellation, empty
+  dashboard and empty participants states, validation errors, Jalali date
+  picker, native time inputs, confirmed and waitlisted participants with
+  positions, cancelled registration history, and mobile/desktop navigation all
+  worked. Temporary test data was removed and the development database was
+  restored.

@@ -4,31 +4,171 @@
 {% block title %}شرکت‌کنندگان{% endblock %}
 
 {% block content %}
-  <section>
-    <h1>شرکت‌کنندگان: {{ event.title }}</h1>
-    <p><a href="{% url 'events:dashboard' %}">بازگشت به داشبورد</a></p>
-
-    {% if registrations %}
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>دانشجو</th>
-            <th>وضعیت</th>
-            <th>زمان ثبت‌نام</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for registration in registrations %}
-            <tr>
-              <td>{{ registration.student.username }}</td>
-              <td>{{ registration.get_status_display }}</td>
-              <td>{{ registration.created_at|jalali }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p>هنوز شرکت‌کننده‌ای وجود ندارد.</p>
-    {% endif %}
+  <section class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">مدیریت شرکت‌کنندگان</span>
+      <h1>شرکت‌کنندگان: {{ event.title }}</h1>
+      <p>{{ event.start_at|jalali }} — {{ event.location }}</p>
+    </div>
+    <a class="btn btn--secondary" href="{% url 'events:dashboard' %}">
+      <span>بازگشت به داشبورد</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M11 6l-6 6 6 6"></path>
+      </svg>
+    </a>
   </section>
+
+  {% if registrations %}
+    <div class="organizer-summary" aria-label="خلاصهٔ ثبت‌نام‌ها">
+      <div class="summary-chip">
+        <span class="summary-chip__value">{{ confirmed_registrations|length }}</span>
+        <span class="summary-chip__label">شرکت‌کنندهٔ تأییدشده</span>
+      </div>
+      <div class="summary-chip summary-chip--waitlist">
+        <span class="summary-chip__value">{{ waitlisted_registrations|length }}</span>
+        <span class="summary-chip__label">در لیست انتظار</span>
+      </div>
+      <div class="summary-chip summary-chip--muted">
+        <span class="summary-chip__value">{{ cancelled_registrations|length }}</span>
+        <span class="summary-chip__label">ثبت‌نام لغوشده</span>
+      </div>
+      <div class="summary-chip summary-chip--info">
+        <span class="summary-chip__value">{{ event.confirmed_count }} / {{ event.capacity }}</span>
+        <span class="summary-chip__label">ظرفیت تکمیل‌شده</span>
+      </div>
+    </div>
+
+    <div class="participant-sections">
+      <section class="participant-section">
+        <div class="participant-section__head">
+          <h2>
+            <span class="participant-section__icon participant-section__icon--confirmed" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12l4 4L19 6"></path>
+              </svg>
+            </span>
+            <span>شرکت‌کنندگان تأییدشده</span>
+          </h2>
+          <span class="badge badge--open">{{ confirmed_registrations|length }} نفر</span>
+        </div>
+
+        {% if confirmed_registrations %}
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>دانشجو</th>
+                <th>وضعیت</th>
+                <th>زمان ثبت‌نام</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for registration in confirmed_registrations %}
+                <tr>
+                  <td class="participant-name">{{ registration.student.username }}</td>
+                  <td><span class="badge badge--open">{{ registration.get_status_display }}</span></td>
+                  <td>{{ registration.created_at|jalali }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="participant-empty">هنوز شرکت‌کنندهٔ تأییدشده‌ای وجود ندارد.</p>
+        {% endif %}
+      </section>
+
+      <section class="participant-section">
+        <div class="participant-section__head">
+          <h2>
+            <span class="participant-section__icon participant-section__icon--waitlist" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+            </span>
+            <span>لیست انتظار</span>
+          </h2>
+          <span class="badge badge--waitlist">{{ waitlisted_registrations|length }} نفر</span>
+        </div>
+
+        <p class="participant-section__hint">اگر یک ثبت‌نام تأییدشده لغو شود، نفر اول لیست انتظار به‌طور خودکار به ثبت‌نام تأییدشده منتقل می‌شود.</p>
+
+        {% if waitlisted_registrations %}
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>موقعیت</th>
+                <th>دانشجو</th>
+                <th>وضعیت</th>
+                <th>زمان ثبت‌نام</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in waitlisted_registrations %}
+                <tr>
+                  <td><span class="position-pill">{{ item.position }}</span></td>
+                  <td class="participant-name">{{ item.registration.student.username }}</td>
+                  <td><span class="badge badge--waitlist">{{ item.registration.get_status_display }}</span></td>
+                  <td>{{ item.registration.created_at|jalali }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="participant-empty">دانشجویی در لیست انتظار نیست.</p>
+        {% endif %}
+      </section>
+
+      {% if cancelled_registrations %}
+        <section class="participant-section">
+          <div class="participant-section__head">
+            <h2>
+              <span class="participant-section__icon participant-section__icon--cancelled" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M9 9l6 6M15 9l-6 6"></path>
+                </svg>
+              </span>
+              <span>ثبت‌نام‌های لغوشده</span>
+            </h2>
+            <span class="badge">{{ cancelled_registrations|length }} نفر</span>
+          </div>
+
+          <p class="participant-section__hint">این سوابق برای پیگیری نگه داشته می‌شوند و در ظرفیت آزاد یا لیست انتظار حساب نمی‌شوند.</p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>دانشجو</th>
+                <th>وضعیت</th>
+                <th>زمان ثبت‌نام</th>
+                <th>زمان لغو</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for registration in cancelled_registrations %}
+                <tr>
+                  <td class="participant-name">{{ registration.student.username }}</td>
+                  <td><span class="badge badge--full">{{ registration.get_status_display }}</span></td>
+                  <td>{{ registration.created_at|jalali }}</td>
+                  <td>{% if registration.cancelled_at %}{{ registration.cancelled_at|jalali }}{% else %}—{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8" r="3.5"></circle>
+          <path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path>
+          <path d="M16 8a3 3 0 0 1 0 6M17.5 20a5.5 5.5 0 0 0-2-4.2"></path>
+        </svg>
+      </span>
+      <h2>هنوز شرکت‌کننده‌ای وجود ندارد.</h2>
+      <p>وقتی دانشجویان در این رویداد ثبت‌نام کنند، نام آن‌ها در این صفحه نمایش داده می‌شود.</p>
+    </div>
+  {% endif %}
 {% endblock %}
