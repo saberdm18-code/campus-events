@@ -5,47 +5,143 @@
 
 {% block content %}
   <section class="page-header">
-    <h1>رویدادهای من</h1>
+    <div class="page-heading">
+      <span class="eyebrow">حساب دانشجویی</span>
+      <h1>رویدادهای من</h1>
+      <p>ثبت‌نام‌های فعال و رویدادهایی که برگزارکننده لغو کرده است.</p>
+    </div>
+    <a class="btn btn--secondary" href="{% url 'events:event_list' %}">
+      <span>کاوش رویدادها</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M11 6l-6 6 6 6"></path>
+      </svg>
+    </a>
   </section>
 
   {% if items %}
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>عنوان</th>
-          <th>زمان شروع</th>
-          <th>وضعیت رویداد</th>
-          <th>وضعیت ثبت‌نام</th>
-          <th>موقعیت در لیست انتظار</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for item in items %}
-          {% with registration=item.registration %}
-            <tr>
-              <td>{{ registration.event.title }}</td>
-              <td>{{ registration.event.start_at|jalali }}</td>
-              <td>
-                {% if registration.event.status == "cancelled" %}
-                  لغو شده
-                {% else %}
-                  {{ registration.event.get_status_display }}
-                {% endif %}
-              </td>
-              <td>{{ registration.get_status_display }}</td>
-              <td>
-                {% if registration.status == "waitlisted" %}
-                  {{ item.waiting_position }}
-                {% else %}
-                  -
-                {% endif %}
-              </td>
-            </tr>
-          {% endwith %}
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="my-events-summary" aria-label="خلاصهٔ ثبت‌نام‌ها">
+      <div class="summary-chip">
+        <span class="summary-chip__value">{{ confirmed_count }}</span>
+        <span class="summary-chip__label">ثبت‌نام تأییدشده</span>
+      </div>
+      <div class="summary-chip summary-chip--waitlist">
+        <span class="summary-chip__value">{{ waitlisted_count }}</span>
+        <span class="summary-chip__label">در لیست انتظار</span>
+      </div>
+    </div>
+
+    <div class="my-events">
+      {% for item in items %}
+        {% with registration=item.registration event=item.registration.event %}
+          <article class="my-event-card{% if event.status == 'cancelled' %} my-event-card--cancelled{% endif %}">
+            <div class="my-event-card__head">
+              <span class="my-event-card__icon event-cover--{{ event.category }}" aria-hidden="true">
+                {% include "events/_category_icon.html" with category=event.category %}
+              </span>
+
+              <div class="my-event-card__heading">
+                <div class="my-event-card__badges">
+                  {% if registration.status == "confirmed" %}
+                    <span class="badge badge--open">وضعیت ثبت‌نام: تأییدشده</span>
+                  {% elif registration.status == "waitlisted" %}
+                    <span class="badge badge--waitlist">وضعیت ثبت‌نام: لیست انتظار</span>
+                  {% else %}
+                    <span class="badge">{{ registration.get_status_display }}</span>
+                  {% endif %}
+
+                  {% if event.status == "cancelled" %}
+                    <span class="badge badge--full">رویداد لغو شده</span>
+                  {% else %}
+                    <span class="badge badge--category">{{ event.get_category_display }}</span>
+                  {% endif %}
+                </div>
+
+                <h2 class="my-event-card__title">
+                  {% if event.status == "cancelled" %}
+                    {{ event.title }}
+                  {% else %}
+                    <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+                  {% endif %}
+                </h2>
+
+                <p class="my-event-card__event-status">
+                  وضعیت رویداد:
+                  {% if event.status == "cancelled" %}
+                    <span class="status-text status-text--danger">لغو شده</span>
+                  {% else %}
+                    <span class="status-text status-text--ok">{{ event.get_status_display }}</span>
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+
+            <ul class="event-meta my-event-card__meta">
+              <li class="event-meta__item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                  <path d="M8 3v4M16 3v4M3 10h18"></path>
+                </svg>
+                <span>{{ event.start_at|jalali }}</span>
+              </li>
+              <li class="event-meta__item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path>
+                  <circle cx="12" cy="10" r="2.5"></circle>
+                </svg>
+                <span>{{ event.location }}</span>
+              </li>
+              <li class="event-meta__item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"></circle>
+                  <path d="M4 21a8 8 0 0 1 16 0"></path>
+                </svg>
+                <span>{{ event.organizer }}</span>
+              </li>
+            </ul>
+
+            {% if registration.status == "waitlisted" %}
+              <div class="my-event-card__waitlist">
+                <span class="my-event-card__waitlist-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 7v5l3 2"></path>
+                  </svg>
+                </span>
+                <div>
+                  <p class="my-event-card__waitlist-title">موقعیت در لیست انتظار: {{ item.waiting_position }}</p>
+                  <p class="my-event-card__waitlist-text">اگر ظرفیت آزاد شود، به‌طور خودکار به ثبت‌نام تأییدشده منتقل می‌شوید.</p>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="my-event-card__footer">
+              {% if event.status == "cancelled" %}
+                <p class="my-event-card__note">این رویداد توسط برگزارکننده لغو شده است.</p>
+              {% else %}
+                <a class="event-card__link" href="{% url 'events:event_detail' event.pk %}">
+                  <span>مشاهدهٔ جزئیات رویداد</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M11 6l-6 6 6 6"></path>
+                  </svg>
+                </a>
+              {% endif %}
+            </div>
+          </article>
+        {% endwith %}
+      {% endfor %}
+    </div>
   {% else %}
-    <p>هنوز رویدادی در لیست شما وجود ندارد.</p>
+    <div class="empty-state">
+      <span class="empty-state__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+          <path d="M8 3v4M16 3v4M3 10h18"></path>
+          <path d="M9 15h6"></path>
+        </svg>
+      </span>
+      <h2>هنوز رویدادی در لیست شما وجود ندارد.</h2>
+      <p>رویدادهای دانشگاه را ببینید و در رویداد مورد نظرتان ثبت‌نام کنید.</p>
+      <a class="btn" href="{% url 'events:event_list' %}">مشاهدهٔ رویدادها</a>
+    </div>
   {% endif %}
 {% endblock %}

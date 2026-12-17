@@ -3,13 +3,45 @@
 {% block title %}ثبت‌نام{% endblock %}
 
 {% block content %}
-  <section class="auth-card">
-    <h1>ثبت‌نام دانشجو</h1>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit">ثبت‌نام</button>
-    </form>
-    <p>قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'accounts:login' %}">ورود</a></p>
+  <section class="auth-layout" aria-labelledby="signup-title">
+    <aside class="auth-aside" aria-hidden="true">
+      <span class="auth-aside__icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+          <path d="M8 3v4M16 3v4M3 10h18"></path>
+          <path d="M8 14h3M13 14h3M8 17.5h3"></path>
+        </svg>
+      </span>
+      <p class="auth-aside__brand">رویدادهای دانشگاه</p>
+      <h2>حساب دانشجویی خود را بسازید.</h2>
+      <p>با یک حساب کاربری می‌توانید در رویدادهای دانشگاه ثبت‌نام کنید و وضعیت ثبت‌نام خود را پیگیری کنید.</p>
+      <ul class="auth-aside__list">
+        <li>ثبت‌نام سریع در رویدادهای دانشگاه</li>
+        <li>مشاهدهٔ ظرفیت آزاد و وضعیت رویداد</li>
+        <li>پیگیری ثبت‌نام‌ها در صفحهٔ رویدادهای من</li>
+      </ul>
+    </aside>
+
+    <div class="auth-panel">
+      <span class="eyebrow">حساب دانشجویی</span>
+      <h1 id="signup-title">ثبت‌نام دانشجو</h1>
+      <p class="auth-panel__lead">اطلاعات حساب خود را وارد کنید تا در رویدادها ثبت‌نام کنید.</p>
+
+      <form method="post" class="auth-form" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-alert form-alert--error" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+        {% include "accounts/_field.html" with field=form.username %}
+        {% include "accounts/_field.html" with field=form.email %}
+        {% include "accounts/_field.html" with field=form.password1 %}
+        {% include "accounts/_field.html" with field=form.password2 %}
+        <button type="submit" class="btn auth-form__submit">ثبت‌نام</button>
+      </form>
+
+      <p class="auth-panel__switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'accounts:login' %}">ورود</a></p>
+    </div>
   </section>
 {% endblock %}
