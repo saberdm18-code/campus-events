@@ -1,56 +1,26 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}رویدادهای دانشگاه{% endblock %}</title>
+  <script>document.documentElement.classList.remove("no-js");document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{% static 'jalali_suite/css/vazirmatn.css' %}">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   {% block extra_head %}{% endblock %}
+  <script src="{% static 'js/navigation.js' %}" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="{% url 'home' %}">رویدادهای دانشگاه</a>
-      <nav class="site-nav">
-        <a href="{% url 'home' %}">خانه</a>
-        <a href="{% url 'events:event_list' %}">رویدادها</a>
-        {% if user.is_student %}
-          <a href="{% url 'events:my_events' %}">رویدادهای من</a>
-        {% endif %}
-        {% if user.is_organizer %}
-          <a href="{% url 'events:dashboard' %}">داشبورد برگزارکننده</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <span class="nav-user">{{ user.username }}</span>
-          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="link-button">خروج</button>
-          </form>
-        {% else %}
-          <a href="{% url 'accounts:login' %}">ورود</a>
-          <a href="{% url 'accounts:signup' %}">ثبت‌نام</a>
-        {% endif %}
-        {% if user.is_staff %}
-          <a href="/admin/">پنل مدیریت</a>
-        {% endif %}
-      </nav>
-    </div>
-  </header>
+  <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
 
-  <main class="container">
-    {% if messages %}
-      <ul class="messages">
-        {% for message in messages %}
-          <li>{{ message }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+  {% include "partials/header.html" %}
+
+  <main class="container" id="main-content">
+    {% include "partials/messages.html" %}
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="site-footer">
-    <div class="container">پروژهٔ درس مهندسی نرم‌افزار پیشرفته</div>
-  </footer>
+  {% include "partials/footer.html" %}
 </body>
 </html>

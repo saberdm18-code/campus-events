@@ -437,3 +437,48 @@ browser's native `type="time"` input in organizer create and edit forms.
 - Verification: `python manage.py check` found no issues;
   `python manage.py makemigrations --check --dry-run` found no changes; all 177 tests
   passed. No model, migration, URL, or business-rule change was made.
+
+## 20. Phase 1: Global design system and responsive layout
+
+- User request: implement Phase 1 on `main` at `497d14a` with a premium, clean,
+  modern Persian RTL direction inspired by Linear, Apple, and Eventbrite. Build a
+  global design system, load Vazirmatn globally, redesign the shared header and
+  navigation with a working mobile menu, refactor `base.html` into partials, keep
+  existing pages and functionality intact, and avoid horizontal overflow and small
+  mobile touch targets. No page-level redesigns, dependencies, or business-rule
+  changes.
+- In `static/css/base.css`:
+  - Added design tokens for the deep navy and blue palette, light backgrounds,
+    typography, spacing, radii, shadows, and responsive container widths.
+  - Added reusable styles for buttons, inputs, selects, textareas, cards, badges,
+    alerts/messages, tables, forms, focus states, and empty/helper text.
+  - Styled existing page classes without changing page templates or layout
+    structure. Tables scroll inside their own container on narrow screens.
+  - Added a 920px navigation breakpoint with a stacked mobile menu, a no-JS
+    fallback, 44px navigation targets, and a mobile Jalali picker that stays inside
+    the viewport while keeping its package JavaScript and behavior unchanged.
+  - Added reduced-motion support and a visible skip link.
+- In `templates/base.html` and `templates/partials/`:
+  - Loaded Vazirmatn from the existing `jalali_suite` package stylesheet on every
+    project page.
+  - Extracted `header.html`, `messages.html`, and `footer.html` partials.
+  - Preserved all navigation links, role-based visibility, logout POST form,
+    CSRF token, messages, footer text, and URL names.
+  - Added a mobile menu toggle with `aria-controls`, `aria-expanded`, dynamic
+    Persian label, and a skip link to the main content.
+- In `static/js/navigation.js`:
+  - Added a small dependency-free menu controller: opens/closes the menu, updates
+    ARIA state, closes on Escape, outside click, link click, and desktop resize.
+- In `PROMPTS.md`: documented this Phase 1 request and implementation.
+- Browser verification in Chromium at 320, 360, 390, 414, 768, 1024, 1280, and
+  1440 pixels across public, student, and organizer pages:
+  - Zero page-level horizontal overflow and zero console or failed-request errors.
+  - Mobile navigation opens and closes correctly at all tested mobile/tablet widths;
+    desktop navigation is visible at 1024px and above. No-JS mobile fallback works.
+  - Zero interactive targets below the tested touch threshold at 390px.
+  - Jalali picker works and fits horizontally at every tested width; at up to 480px
+    it is centered inside the viewport. Existing ASCII `HH:MM` time inputs remain
+    `type="time"` with names preserved.
+- Automated verification: `python manage.py check` found no issues; all 177 tests
+  passed; `git diff --check` found no whitespace errors. No model, migration,
+  service, URL, form, or database change was made.
