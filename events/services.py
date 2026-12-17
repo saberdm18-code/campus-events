@@ -487,6 +487,7 @@ class SeatState:
     confirmed: int
     remaining: int
     is_full: bool
+    is_open: bool
     registration_status: str | None
     waiting_position: int | None
     can_register: bool
@@ -530,6 +531,7 @@ def event_seat_state(
         confirmed=event.confirmed_count,
         remaining=remaining,
         is_full=remaining == 0,
+        is_open=is_open,
         registration_status=status,
         waiting_position=waiting_position,
         can_register=is_open and status is None and student is not None,

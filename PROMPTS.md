@@ -412,3 +412,28 @@ browser's native `type="time"` input in organizer create and edit forms.
   `makemigrations --check --dry-run` reported no changes.
 - GitHub Actions run #7 for `d0e001f` completed with success.
 - Documentation was updated after the merge to match the actual implementation.
+
+## 19. Event detail availability and cancellation display fixes
+
+- User request: fix two event detail display bugs on top of `main` at `83176fa`,
+  without a UI redesign. A missing `SeatState.is_open` field caused an incorrect
+  started message for available future events. The cancellation form was shown from
+  registration status alone, even when cancellation was no longer allowed.
+- In `events/services.py`:
+  - Added `is_open: bool` to the `SeatState` dataclass.
+  - Returned the existing `is_open` value computed in `event_seat_state`. The
+    `can_register` and `can_cancel` rules did not change.
+- In `templates/events/event_detail.html`:
+  - Kept the confirmed and waitlisted status messages.
+  - Moved the cancellation form under `{% if seat_state.can_cancel %}` so it appears
+    only when cancellation is allowed. The form action, POST method, CSRF token, and
+    button text did not change.
+- Tests:
+  - In `tests/test_services.py`, added `is_open` assertions for future and started
+    events and a test that a started confirmed registration has `can_cancel=False`.
+  - In `events/tests.py`, added view tests for the future-event registration action,
+    the started-event message, and cancellation button visibility for future
+    confirmed, started confirmed, and started waitlisted registrations.
+- Verification: `python manage.py check` found no issues;
+  `python manage.py makemigrations --check --dry-run` found no changes; all 177 tests
+  passed. No model, migration, URL, or business-rule change was made.

@@ -29,12 +29,10 @@
 
     {% if seat_state.registration_status == "confirmed" %}
       <p>وضعیت ثبت‌نام: تأییدشده</p>
-      <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
-        {% csrf_token %}
-        <button type="submit">لغو ثبت‌نام</button>
-      </form>
     {% elif seat_state.registration_status == "waitlisted" %}
       <p>وضعیت ثبت‌نام: لیست انتظار (موقعیت {{ seat_state.waiting_position }})</p>
+    {% endif %}
+    {% if seat_state.can_cancel %}
       <form method="post" action="{% url 'events:cancel_registration' event.pk %}">
         {% csrf_token %}
         <button type="submit">لغو ثبت‌نام</button>
