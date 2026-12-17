@@ -631,3 +631,65 @@ browser's native `type="time"` input in organizer create and edit forms.
   positions, cancelled registration history, and mobile/desktop navigation all
   worked. Temporary test data was removed and the development database was
   restored.
+
+## 24. Phase 5: Jalali calendar and responsive forms improvement
+
+- User request: on a new branch from the latest `origin/main` after Phase 4
+  PR #13 was merged, improve the existing Jalali date picker and form
+  experience across the application. Keep the existing Jalali calendar package,
+  all field names and types, POST methods, CSRF protection, validation rules
+  and messages, authentication and authorization behavior, Jalali date
+  presentation, and Gregorian database storage. Do not redesign Django Admin,
+  add a new date picker library, or add the planned new features.
+- In the new `static/js/forms.js`:
+  - Enhanced each existing package date picker after the package script
+    attaches it. The picker is positioned as a fixed popover clamped within
+    the viewport, flips above the input when needed, and repositions on scroll
+    and resize. On small screens it uses the centered layout without clipping.
+  - Added a guard for the click that opens the centered mobile picker so that
+    same click does not close the picker immediately.
+  - Added dialog and date labels, `aria-pressed` for the selected day, and
+    `aria-current="date"` for today.
+  - Added keyboard navigation in the picker: arrow keys move between days,
+    PageUp/PageDown change the month, Home/End go to the first/last day of the
+    month, Escape closes the picker and returns focus to the input, and
+    ArrowDown on the input moves focus into the day grid.
+  - Linked field help text and error lists to their controls with
+    `aria-describedby` and set `aria-invalid="true"` on invalid fields.
+  - Added a loading state and disabled state on submit for the login, signup,
+    organizer event form, registration/cancel, and event filter forms, and
+    reset the state on `pageshow`. No request or field behavior was changed.
+- In `templates/base.html`: loaded `static/js/forms.js` with `defer`.
+- In `templates/accounts/_field.html`, `templates/events/_form_field.html`,
+  and `templates/events/event_form.html`: added ids to error lists and help
+  text so they can be linked to controls. Field names, widget output, form
+  methods, CSRF tokens, and Persian messages were not changed.
+- In `static/css/base.css`: appended a Phase 5 block using the existing design
+  tokens for form label and required marker spacing, consistent control sizes
+  and borders, custom select arrow, checkbox and radio styles, focus, hover,
+  disabled, and invalid states, help text and error presentation, submit
+  loading spinner, and a narrower desktop form width. Restyled the existing
+  Jalali picker (header controls, weekdays, day grid, selected and today
+  states, footer actions) with responsive touch sizes at small widths. Existing
+  Phase 1–4 rules were not removed. The `django-jalali-suite` package and its
+  JavaScript and CSS files were not modified.
+- In `events/tests.py`: fixed the `event_payload(..., as_form=True)` helper to
+  use Tehran local time (`timezone.localtime`) for the Jalali time inputs. The
+  helper previously paired the Tehran Jalali date with the UTC time, so five
+  tests failed after Tehran midnight. No assertion or business rule was
+  changed.
+- No models, migrations, views, services, forms, URLs, or business rules were
+  changed. No new dependency or calendar library was added.
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 177 tests passed;
+  `git diff --check` found no whitespace errors. Chromium checks at 320, 360,
+  390, 414, 768, 1024, 1280, and 1440 pixels found zero page-level horizontal
+  overflow, zero console errors, and zero failed requests on home, event list,
+  event detail, login, signup, my events, organizer dashboard, create, edit,
+  and participants pages. Jalali picker open/position, month and year
+  navigation, keyboard navigation, day selection, selected-day styling, clear,
+  and today actions worked at 320, 390, and 1280 pixels. Login, signup, and
+  event form validation errors and success messages, organizer create and edit,
+  event filter, student registration and cancellation, and mobile and desktop
+  interactions all worked. Temporary test data was removed and the development
+  database was restored.
