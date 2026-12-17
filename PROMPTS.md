@@ -522,3 +522,51 @@ browser's native `type="time"` input in organizer create and edit forms.
   filter, home category links, anonymous login prompt, and student registration
   and cancellation flows worked; the started event detail showed no register
   action.
+
+## 22. Phase 3: Authentication and student dashboard redesign
+
+- User request: redesign the login page, signup page, and student "My Events"
+  dashboard on a new branch from the latest `origin/main` after Phase 2 was
+  merged. Keep Persian RTL, the Phase 1 design system, and the Phase 2 visual
+  language. Preserve authentication behavior, URLs, form methods, field names,
+  CSRF protection, validation rules and messages, student registration and
+  waitlist data, cancellation restrictions, and all existing views, services,
+  and permissions.
+- In `templates/accounts/login.html` and `templates/accounts/signup.html`:
+  - Added a responsive two-column authentication layout with a brand panel on
+    desktop and a single centered form card below 760 pixels.
+  - Rendered each form field with its label, required marker, help text,
+    field errors, and non-field errors in Persian.
+  - Preserved the POST forms, CSRF tokens, field names and widgets, password
+    fields, `novalidate`, the optional `next` value on login, and the existing
+    login/signup switch links.
+- Added `templates/accounts/_field.html`: shared field partial for labels,
+  required markers, errors, and help text.
+- In `accounts/forms.py`: set the signup email field label to «ایمیل» (it
+  showed the English label "Email"). No field name, validation rule, or save
+  behavior changed.
+- In `templates/events/my_events.html`:
+  - Replaced the table with status cards that show the event title, category
+    icon and label, Jalali start time, location, organizer, event status, and
+    registration status.
+  - Showed the waiting-list position from existing data with a short
+    explanation, and a clear cancelled style and note for events cancelled by
+    the organizer. Cancelled events do not link to the public detail page,
+    because that page excludes cancelled events.
+  - Linked published events to their existing detail page, where cancellation
+    and its conditions remain unchanged.
+  - Kept the existing empty-state text and added a link to the event list.
+- In `events/views.py`: added confirmed and waitlisted counts from the existing
+  `items` list for the dashboard summary chips. `services.py` was not changed.
+- In `static/css/base.css`: added Phase 3 styles using existing tokens for the
+  authentication layout, form fields, errors, dashboard summary chips, and
+  event cards, with responsive rules for mobile, tablet, laptop, and desktop.
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 177 tests passed;
+  `git diff --check` found no whitespace errors. Chromium checks at 320, 360,
+  390, 414, 768, 1024, 1280, and 1440 pixels found zero page-level horizontal
+  overflow, zero console errors, and zero failed requests on login, signup,
+  and My Events. Login validation and success, signup validation and success,
+  mobile and desktop navigation, real dashboard data (confirmed, waitlisted
+  position, cancelled event, and counts), cancellation from event detail, and
+  the empty dashboard state all worked.

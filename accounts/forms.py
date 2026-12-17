@@ -9,7 +9,7 @@ from accounts.models import User
 class SignupForm(UserCreationForm):
     """Create a public account. The role is always student."""
 
-    email = forms.EmailField(required=False)
+    email = forms.EmailField(required=False, label="ایمیل")
 
     class Meta(UserCreationForm.Meta):
         model = User

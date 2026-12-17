@@ -220,7 +220,23 @@ def my_events(request):
         items.append(
             {"registration": registration, "waiting_position": waiting_position}
         )
-    return render(request, "events/my_events.html", {"items": items})
+    return render(
+        request,
+        "events/my_events.html",
+        {
+            "items": items,
+            "confirmed_count": sum(
+                1
+                for item in items
+                if item["registration"].status == Registration.Status.CONFIRMED
+            ),
+            "waitlisted_count": sum(
+                1
+                for item in items
+                if item["registration"].status == Registration.Status.WAITLISTED
+            ),
+        },
+    )
 
 
 @organizer_required
