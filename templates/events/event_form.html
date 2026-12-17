@@ -5,13 +5,131 @@
 {% block extra_head %}{{ form.media }}{% endblock %}
 
 {% block content %}
-  <section class="form-card">
-    <h1>{{ page_title }}</h1>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit">ذخیره</button>
-    </form>
-    <p><a href="{% url 'events:dashboard' %}">بازگشت به داشبورد</a></p>
+  <section class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">پنل برگزارکننده</span>
+      <h1>{{ page_title }}</h1>
+      {% if event %}
+        <p>ویرایش اطلاعات رویداد «{{ event.title }}».</p>
+      {% else %}
+        <p>اطلاعات رویداد را کامل کنید تا در فهرست رویدادها منتشر شود.</p>
+      {% endif %}
+    </div>
+    <a class="btn btn--secondary" href="{% url 'events:dashboard' %}">
+      <span>بازگشت به داشبورد</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M11 6l-6 6 6 6"></path>
+      </svg>
+    </a>
   </section>
+
+  <div class="organizer-form-card">
+    <form method="post" novalidate class="organizer-form">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="form-alert" role="alert">
+          <ul class="errorlist nonfield">
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <fieldset class="form-section">
+        <legend class="form-section__legend">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+            <path d="M8 3v4M16 3v4M3 10h18"></path>
+          </svg>
+          <span>اطلاعات رویداد</span>
+        </legend>
+
+        <div class="form-grid">
+          {% include "events/_form_field.html" with field=form.title wide=True %}
+
+          <div class="form-field{% if form.category.errors %} form-field--error{% endif %}">
+            <label for="{{ form.category.id_for_label }}">
+              {{ form.category.label }}
+              {% if form.category.field.required %}<span class="form-field__required" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ form.category }}
+            {% if form.category.errors %}
+              <ul class="errorlist" role="alert">
+                {% for error in form.category.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          {% include "events/_form_field.html" with field=form.location %}
+          {% include "events/_form_field.html" with field=form.description wide=True %}
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend class="form-section__legend">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span>زمان برگزاری</span>
+        </legend>
+
+        <p class="form-section__hint">تاریخ را به شکل شمسی وارد کنید. با انتخاب کادر تاریخ، تقویم باز می‌شود. زمان شروع باید در آینده باشد و زمان پایان باید بعد از زمان شروع باشد.</p>
+
+        <div class="form-grid form-grid--dates">
+          {% for field in form %}
+            {% if field.name == "start_at" or field.name == "end_at" %}
+              <div class="form-field{% if field.errors %} form-field--error{% endif %}">
+                <label for="{{ field.id_for_label }}">
+                  {{ field.label }}
+                  {% if field.field.required %}<span class="form-field__required" aria-hidden="true">*</span>{% endif %}
+                </label>
+                <span class="form-field__hint">تاریخ شمسی و ساعت</span>
+                {{ field }}
+                {% if field.errors %}
+                  <ul class="errorlist" role="alert">
+                    {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend class="form-section__legend">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5"></circle>
+            <path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path>
+            <path d="M16 8a3 3 0 0 1 0 6M17.5 20a5.5 5.5 0 0 0-2-4.2"></path>
+          </svg>
+          <span>ظرفیت ثبت‌نام</span>
+        </legend>
+
+        <div class="form-grid">
+          <div class="form-field{% if form.capacity.errors %} form-field--error{% endif %}">
+            <label for="{{ form.capacity.id_for_label }}">
+              {{ form.capacity.label }}
+              {% if form.capacity.field.required %}<span class="form-field__required" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ form.capacity }}
+            <span class="form-field__hint">حداقل ۱ نفر. ظرفیت نمی‌تواند کمتر از تعداد ثبت‌نام‌های تأییدشده باشد. اگر ظرفیت تکمیل شود، دانشجویان به لیست انتظار می‌روند.</span>
+            {% if form.capacity.errors %}
+              <ul class="errorlist" role="alert">
+                {% for error in form.capacity.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="organizer-form__actions">
+        <button type="submit">
+          {% if event %}ذخیرهٔ تغییرات{% else %}ایجاد رویداد{% endif %}
+        </button>
+        <a class="btn btn--secondary" href="{% url 'events:dashboard' %}">انصراف</a>
+      </div>
+    </form>
+  </div>
 {% endblock %}

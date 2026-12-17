@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from events import services
@@ -39,8 +40,26 @@ def student_required(view):
 
 @organizer_required
 def dashboard(request):
-    events = services.organizer_events(request.user)
-    return render(request, "events/dashboard.html", {"events": events})
+    events = list(services.organizer_events(request.user))
+    now = timezone.now()
+    for event in events:
+        event.remaining = max(event.capacity - event.confirmed_count, 0)
+        event.is_started = now >= event.start_at
+    return render(
+        request,
+        "events/dashboard.html",
+        {
+            "events": events,
+            "published_count": sum(
+                1 for event in events if event.status == Event.Status.PUBLISHED
+            ),
+            "cancelled_count": sum(
+                1 for event in events if event.status == Event.Status.CANCELLED
+            ),
+            "confirmed_total": sum(event.confirmed_count for event in events),
+            "waitlisted_total": sum(event.waitlisted_count for event in events),
+        },
+    )
 
 
 def _add_service_errors(form, exc):
@@ -249,8 +268,29 @@ def participants(request, pk):
         return HttpResponseForbidden()
 
     registrations = services.event_participants(request.user, event)
+    confirmed_registrations = []
+    waitlisted_registrations = []
+    cancelled_registrations = []
+    for registration in registrations:
+        if registration.status == Registration.Status.CONFIRMED:
+            confirmed_registrations.append(registration)
+        elif registration.status == Registration.Status.WAITLISTED:
+            waitlisted_registrations.append(
+                {
+                    "registration": registration,
+                    "position": len(waitlisted_registrations) + 1,
+                }
+            )
+        else:
+            cancelled_registrations.append(registration)
     return render(
         request,
         "events/participants.html",
-        {"event": event, "registrations": registrations},
+        {
+            "event": event,
+            "registrations": registrations,
+            "confirmed_registrations": confirmed_registrations,
+            "waitlisted_registrations": waitlisted_registrations,
+            "cancelled_registrations": cancelled_registrations,
+        },
     )

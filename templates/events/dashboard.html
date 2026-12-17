@@ -5,47 +5,176 @@
 
 {% block content %}
   <section class="page-header">
-    <h1>رویدادهای من</h1>
-    <a href="{% url 'events:create_event' %}">ایجاد رویداد جدید</a>
+    <div class="page-heading">
+      <span class="eyebrow">پنل برگزارکننده</span>
+      <h1>رویدادهای من</h1>
+      <p>رویدادهای خود را مدیریت کنید، ظرفیت را ببینید و شرکت‌کنندگان را پیگیری کنید.</p>
+    </div>
+    <a class="btn" href="{% url 'events:create_event' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      <span>ایجاد رویداد جدید</span>
+    </a>
   </section>
 
   {% if events %}
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>عنوان</th>
-          <th>زمان شروع</th>
-          <th>وضعیت</th>
-          <th>ظرفیت</th>
-          <th>تأییدشده</th>
-          <th>لیست انتظار</th>
-          <th>عملیات</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for event in events %}
-          <tr>
-            <td>{{ event.title }}</td>
-            <td>{{ event.start_at|jalali }}</td>
-            <td>{{ event.get_status_display }}</td>
-            <td>{{ event.capacity }}</td>
-            <td>{{ event.confirmed_count }}</td>
-            <td>{{ event.waitlisted_count }}</td>
-            <td>
-              <a href="{% url 'events:edit_event' event.pk %}">ویرایش</a>
-              <a href="{% url 'events:participants' event.pk %}">شرکت‌کنندگان</a>
+    <div class="organizer-summary" aria-label="خلاصهٔ رویدادها">
+      <div class="summary-chip summary-chip--info">
+        <span class="summary-chip__value">{{ published_count }}</span>
+        <span class="summary-chip__label">رویداد منتشرشده</span>
+      </div>
+      <div class="summary-chip summary-chip--danger">
+        <span class="summary-chip__value">{{ cancelled_count }}</span>
+        <span class="summary-chip__label">رویداد لغوشده</span>
+      </div>
+      <div class="summary-chip">
+        <span class="summary-chip__value">{{ confirmed_total }}</span>
+        <span class="summary-chip__label">ثبت‌نام تأییدشده</span>
+      </div>
+      <div class="summary-chip summary-chip--waitlist">
+        <span class="summary-chip__value">{{ waitlisted_total }}</span>
+        <span class="summary-chip__label">در لیست انتظار</span>
+      </div>
+    </div>
+
+    <div class="organizer-events">
+      {% for event in events %}
+        <article class="org-event-card{% if event.status == 'cancelled' %} org-event-card--cancelled{% endif %}">
+          <div class="org-event-card__head">
+            <span class="org-event-card__icon event-cover--{{ event.category }}" aria-hidden="true">
+              {% include "events/_category_icon.html" with category=event.category %}
+            </span>
+
+            <div class="org-event-card__heading">
+              <div class="org-event-card__badges">
+                {% if event.status == "cancelled" %}
+                  <span class="badge badge--full">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <path d="M9 9l6 6M15 9l-6 6"></path>
+                    </svg>
+                    {{ event.get_status_display }}
+                  </span>
+                {% elif event.is_started %}
+                  <span class="badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <path d="M12 7v5l3 2"></path>
+                    </svg>
+                    برگزار شده
+                  </span>
+                {% else %}
+                  <span class="badge badge--open">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12l4 4L19 6"></path>
+                    </svg>
+                    {{ event.get_status_display }}
+                  </span>
+                {% endif %}
+                <span class="badge badge--category">{{ event.get_category_display }}</span>
+              </div>
+
+              <h2 class="org-event-card__title">{{ event.title }}</h2>
+            </div>
+          </div>
+
+          <ul class="event-meta org-event-card__meta">
+            <li class="event-meta__item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                <path d="M8 3v4M16 3v4M3 10h18"></path>
+              </svg>
+              <span>{{ event.start_at|jalali }}</span>
+            </li>
+            <li class="event-meta__item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
+              </svg>
+              <span>{{ event.location }}</span>
+            </li>
+          </ul>
+
+          <dl class="org-event-card__stats">
+            <div>
+              <dt>ظرفیت</dt>
+              <dd>{{ event.capacity }}</dd>
+            </div>
+            <div>
+              <dt>تأییدشده</dt>
+              <dd>{{ event.confirmed_count }}</dd>
+            </div>
+            <div>
+              <dt>صندلی باقی‌مانده</dt>
+              <dd>{{ event.remaining }}</dd>
+            </div>
+            <div>
+              <dt>لیست انتظار</dt>
+              <dd>{{ event.waitlisted_count }}</dd>
+            </div>
+          </dl>
+
+          <div class="org-event-card__footer">
+            <div class="org-event-card__actions">
+              {% if event.status == "published" %}
+                <a class="btn btn--sm btn--secondary" href="{% url 'events:event_detail' event.pk %}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span>مشاهده</span>
+                </a>
+              {% endif %}
+              <a class="btn btn--sm btn--secondary" href="{% url 'events:edit_event' event.pk %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+                </svg>
+                <span>ویرایش</span>
+              </a>
+              <a class="btn btn--sm btn--secondary" href="{% url 'events:participants' event.pk %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="8" r="3.5"></circle>
+                  <path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path>
+                  <path d="M16 8a3 3 0 0 1 0 6M17.5 20a5.5 5.5 0 0 0-2-4.2"></path>
+                </svg>
+                <span>شرکت‌کنندگان</span>
+              </a>
               {% if event.status == "published" %}
                 <form method="post" action="{% url 'events:cancel_event' event.pk %}" class="inline-form">
                   {% csrf_token %}
-                  <button type="submit">لغو</button>
+                  <button type="submit" class="btn btn--sm btn--danger">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <path d="M9 9l6 6M15 9l-6 6"></path>
+                    </svg>
+                    <span>لغو رویداد</span>
+                  </button>
                 </form>
               {% endif %}
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+            </div>
+            {% if event.status == "cancelled" %}
+              <p class="org-event-card__note">این رویداد لغو شده است و در فهرست عمومی نمایش داده نمی‌شود.</p>
+            {% elif event.is_started %}
+              <p class="org-event-card__note org-event-card__note--muted">زمان برگزاری این رویداد فرا رسیده است.</p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
   {% else %}
-    <p>هنوز رویدادی ایجاد نکرده‌اید.</p>
+    <div class="empty-state">
+      <span class="empty-state__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+          <path d="M8 3v4M16 3v4M3 10h18"></path>
+          <path d="M12 13v5M9.5 15.5h5"></path>
+        </svg>
+      </span>
+      <h2>هنوز رویدادی ایجاد نکرده‌اید.</h2>
+      <p>اولین رویداد خود را ایجاد کنید و ثبت‌نام دانشجویان را مدیریت کنید.</p>
+      <a class="btn" href="{% url 'events:create_event' %}">ایجاد رویداد جدید</a>
+    </div>
   {% endif %}
 {% endblock %}
