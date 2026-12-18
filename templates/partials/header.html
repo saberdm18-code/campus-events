@@ -21,13 +21,13 @@
 
     <nav class="site-nav" id="site-nav" aria-label="ناوبری اصلی">
       <div class="nav-links">
-        <a class="nav-link" href="{% url 'home' %}">خانه</a>
-        <a class="nav-link" href="{% url 'events:event_list' %}">رویدادها</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'home' %} is-active{% endif %}" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>خانه</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'event_list' %} is-active{% endif %}" href="{% url 'events:event_list' %}"{% if request.resolver_match.url_name == 'event_list' %} aria-current="page"{% endif %}>رویدادها</a>
         {% if user.is_student %}
-          <a class="nav-link" href="{% url 'events:my_events' %}">رویدادهای من</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'my_events' %} is-active{% endif %}" href="{% url 'events:my_events' %}"{% if request.resolver_match.url_name == 'my_events' %} aria-current="page"{% endif %}>رویدادهای من</a>
         {% endif %}
         {% if user.is_organizer %}
-          <a class="nav-link" href="{% url 'events:dashboard' %}">داشبورد برگزارکننده</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} is-active{% endif %}" href="{% url 'events:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>داشبورد برگزارکننده</a>
         {% endif %}
         {% if user.is_staff %}
           <a class="nav-link" href="/admin/">پنل مدیریت</a>
@@ -42,8 +42,14 @@
             <button type="submit" class="link-button">خروج</button>
           </form>
         {% else %}
-          <a class="nav-link" href="{% url 'accounts:login' %}">ورود</a>
-          <a class="btn btn--sm" href="{% url 'accounts:signup' %}">ثبت‌نام</a>
+          <a class="nav-link nav-login" href="{% url 'accounts:login' %}">ورود</a>
+          <a class="btn btn--sm nav-cta" href="{% url 'accounts:signup' %}">
+            <span>ثبت‌نام</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+          </a>
         {% endif %}
       </div>
     </nav>
