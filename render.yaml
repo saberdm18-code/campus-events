@@ -24,3 +24,4 @@ databases:
   - name: campus-events-db
     databaseName: campus_events
     user: campus_events
+    plan: free
