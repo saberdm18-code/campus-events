@@ -817,3 +817,30 @@ browser's native `type="time"` input in organizer create and edit forms.
   test counts (183 total).
 - Verification: `python manage.py check` found no issues;
   `makemigrations --check --dry-run` reported no changes; all 183 tests passed.
+
+## 27. Render deployment configuration
+
+- User request: on a new branch from the latest `origin/main`, prepare the Campus
+  Events Django project for production deployment on Render. Configure PostgreSQL
+  via `DATABASE_URL`, WhiteNoise for static files, secure production settings,
+  keep local SQLite development working, add a Render build script and
+  `render.yaml` Blueprint, run migrations and collectstatic during build, use
+  Gunicorn with the existing `config.wsgi` application, document manual
+  `seed_demo_data` usage, and update README and PROMPTS. Do not create demo
+  accounts during deployment and do not expose demo credentials as production
+  credentials.
+
+- Changes:
+  - `requirements.txt`: added `dj-database-url`, `whitenoise`, `gunicorn`,
+    and `psycopg2-binary`.
+  - `config/settings.py`: database selected from `DATABASE_URL` (PostgreSQL in
+    production, SQLite locally); WhiteNoise middleware and manifest static
+    storage in production; secure HTTPS/HSTS/cookie settings for Render.
+  - `build.sh`: installs dependencies, runs `collectstatic`, runs migrations.
+  - `render.yaml`: web service and managed PostgreSQL Blueprint.
+  - `.env.example` and `README.md`: documented `DATABASE_URL` and Render
+    deployment steps, manual `seed_demo_data`, and the production warning.
+  - `PROMPTS.md`: appended this entry.
+
+- Verification: Django system check, migration check, and full test suite run
+  before commit; local SQLite development confirmed working.
