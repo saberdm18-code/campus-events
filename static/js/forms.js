@@ -162,6 +162,7 @@
     // stray click instead of letting it close the picker immediately.
     document.addEventListener("click", function (event) {
       if (
+        isMobile() &&
         !picker.hidden &&
         openedAt &&
         Date.now() - openedAt < 400 &&

@@ -1,0 +1,109 @@
+{% extends "admin/base_site.html" %}
+{% load i18n log %}
+
+{% block title %}داشبورد مدیریت | رویدادهای دانشگاه{% endblock %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="admin-dashboard">
+  <section class="admin-page-head" aria-labelledby="dashboard-title">
+    <div>
+      <span class="admin-eyebrow">پنل مدیریت</span>
+      <h1 id="dashboard-title">داشبورد مدیریت</h1>
+      <p>کاربران، رویدادها و ثبت‌نام‌ها را از این بخش مدیریت کنید.</p>
+    </div>
+  </section>
+
+  {% if app_list %}
+    <div class="admin-app-grid">
+      {% for app in app_list %}
+        <section class="admin-app-card app-{{ app.app_label }}" aria-labelledby="admin-app-{{ app.app_label }}">
+          <header class="admin-app-card__head">
+            <span class="admin-app-card__icon" aria-hidden="true">
+              {% if app.app_label == "accounts" %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="8" r="3.5"></circle>
+                  <path d="M2.5 20c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8"></path>
+                  <path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18.5 15.6c1.5.7 2.6 2 3 4.4"></path>
+                </svg>
+              {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                  <path d="M3 10h18M8 3v4M16 3v4"></path>
+                </svg>
+              {% endif %}
+            </span>
+            <div>
+              <h2 id="admin-app-{{ app.app_label }}">{{ app.name }}</h2>
+              <p class="admin-app-card__count">{{ app.models|length }} بخش</p>
+            </div>
+          </header>
+
+          <ul class="admin-model-list">
+            {% for model in app.models %}
+              <li class="admin-model-row">
+                <span class="admin-model-row__name">
+                  {% if model.admin_url %}
+                    <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                  {% else %}
+                    {{ model.name }}
+                  {% endif %}
+                </span>
+                <span class="admin-model-row__actions">
+                  {% if model.add_url %}
+                    <a href="{{ model.add_url }}" class="admin-pill admin-pill--add">افزودن</a>
+                  {% endif %}
+                  {% if model.admin_url %}
+                    <a href="{{ model.admin_url }}" class="admin-pill">{% if model.view_only %}مشاهده{% else %}مدیریت{% endif %}</a>
+                  {% endif %}
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="admin-empty">
+      <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related" class="admin-recent">
+  <div class="module" id="recent-actions-module">
+    <h2>اقدامات اخیر</h2>
+    <h3>فعالیت‌های اخیر من</h3>
+    {% get_admin_log 10 as admin_log for_user user %}
+    {% if not admin_log %}
+      <p class="admin-recent__empty">{% translate 'None available' %}</p>
+    {% else %}
+      <ul class="actionlist">
+        {% for entry in admin_log %}
+          <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+            <span class="visually-hidden">
+              {% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}
+            </span>
+            {% if entry.is_deletion or not entry.get_admin_url %}
+              {{ entry.object_repr }}
+            {% else %}
+              <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+            {% endif %}
+            {% if entry.content_type %}
+              <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
+            {% else %}
+              <span class="mini quiet">{% translate 'Unknown content' %}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
