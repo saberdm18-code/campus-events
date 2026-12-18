@@ -794,3 +794,26 @@ browser's native `type="time"` input in organizer create and edit forms.
     overflow, zero console errors, and zero failed requests on the admin
     login, dashboard, user list/change/add, event list/change, registration
     list, and delete confirmation pages.
+
+## 26. Demo data and submission documentation
+
+- User request: on a new branch from the latest `origin/main`, add a repeatable
+  Django management command `seed_demo_data` that creates one demo Student,
+  one demo Organizer, and one demo Admin/superuser, plus sample events covering
+  different categories and registration states (confirmed registrations and a
+  waiting list), respecting business rules R1-R7. Document demo credentials and
+  workflows in README.md, add a Freebuff AI-assistance section, and append this
+  entry to PROMPTS.md. Add automated tests for the command. Run checks and the
+  full suite; commit and push without creating a PR.
+- Added `events/management/__init__.py`, `events/management/commands/__init__.py`,
+  and `events/management/commands/seed_demo_data.py`. The command uses the
+  existing `User` role mechanisms and `events.services` functions, is
+  idempotent, and does not overwrite passwords or modify existing users.
+- Added `tests/test_demo_data.py` with 6 tests covering role assignment,
+  password validity, sample data, waitlist, cancelled event, idempotency, and
+  password safety.
+- Updated `README.md` with the demo data command, credentials, login and test
+  workflow steps, a production warning, an AI assistance section, and updated
+  test counts (183 total).
+- Verification: `python manage.py check` found no issues;
+  `makemigrations --check --dry-run` reported no changes; all 183 tests passed.
