@@ -101,7 +101,40 @@ Open `http://127.0.0.1:8000/` in a browser.
 python manage.py createsuperuser
 ```
 
-A superuser created this way gets the `admin` role and can open `/admin/`. The repository does not include demo or test account credentials.
+A superuser created this way gets the `admin` role and can open `/admin/`.
+
+### 7. Create demo data and accounts
+
+```bash
+python manage.py seed_demo_data
+```
+
+This command creates demo accounts and sample events so the application can be
+tested immediately. It is idempotent: running it again does not create
+duplicate users, events, or registrations, and it does not change existing
+passwords or roles.
+
+Demo credentials (for demonstration and testing only):
+
+| Username | Role | Password |
+| --- | --- | --- |
+| `demo_student` | Student | `DemoPass123!` |
+| `demo_organizer` | Organizer | `DemoPass123!` |
+| `demo_admin` | Admin (superuser) | `DemoPass123!` |
+
+How to log in and test the main workflows:
+
+1. Run `python manage.py migrate` and `python manage.py seed_demo_data`.
+2. Start the server with `python manage.py runserver` and open `http://127.0.0.1:8000/`.
+3. Log in as `demo_student` to browse events, register, join a waiting list,
+cancel a registration, and view "My Events".
+4. Log in as `demo_organizer` to open the dashboard, create or edit events,
+view participants, and cancel an event before it starts.
+5. Log in as `demo_admin` to open `/admin/`, manage users, events, and
+registrations, and grant the organizer role.
+
+> Warning: these are demonstration credentials. Change or disable them before
+> any public or production use. Do not use them in production.
 
 ## Environment variables
 
@@ -144,7 +177,7 @@ Run all tests with:
 python manage.py test
 ```
 
-The suite has 177 tests:
+The suite has 183 tests:
 
 | Test file | Tests | Coverage |
 | --- | ---: | --- |
@@ -153,7 +186,8 @@ The suite has 177 tests:
 | `tests/test_models.py` | 51 | User, Event, Registration models and database constraints |
 | `tests/test_services.py` | 47 | Business rules R1-R7, waiting list, promotion, capacity, seat state |
 | `tests/test_concurrency.py` | 6 | Concurrent registration, cancellation, and promotion |
-| **Total** | **177** | |
+| `tests/test_demo_data.py` | 6 | Demo data command, roles, sample data, idempotency, password safety |
+| **Total** | **183** | |
 
 Other checks:
 
@@ -176,6 +210,22 @@ The workflow is in `.github/workflows/tests.yml`.
 - It uses SQLite and test-only environment values: `DJANGO_ENV=development`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1`, and a CI-only secret key.
 
 To view results, open the repository on GitHub, go to the **Actions** tab, and select a workflow run. A failed check or test marks the run with a red cross. GitHub also shows the result on pull requests that target `main`.
+
+## AI assistance
+
+Freebuff was used as the AI coding agent for parts of this project. With its
+assistance, the project was developed and improved in areas such as the Django
+project skeleton, MVT architecture and service layer, authentication and role
+management, organizer dashboard and event management, public event pages and
+search, student registration and waiting-list promotion, the My Events page,
+Jalali calendar support, server-side date and time validation, the green and
+gold responsive design system, the Django Admin redesign and Persian
+localization, automated tests, and documentation.
+
+All code generated with the agent's assistance was reviewed by the project
+owner and verified through automated tests (`python manage.py test`), Django
+checks (`python manage.py check`), migration checks
+(`python manage.py makemigrations --check --dry-run`), and manual checks.
 
 ## Project layout
 
