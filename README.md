@@ -17,6 +17,17 @@ The user interface is in Persian and right-to-left. Business rules R1-R7 live on
 - **Native time picker:** event create and edit forms use an HTML `type="time"` input for start and end time.
 - **Server-side date/time validation:** start must be in the future in Iran time, end must be after start, and a started event cannot have its schedule changed.
 
+## UI design
+
+The interface uses a forest green and warm gold palette on a warm off-white background:
+
+- Forest green: `#173F35`
+- Warm gold: `#D5A85B`
+- Warm off-white background: `#F7F5EF`
+- White cards: `#FFFFFF`
+
+The interface is in Persian and right-to-left, and it is responsive on mobile and desktop.
+
 ## Requirements
 
 - Python 3.12
@@ -39,11 +50,18 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
-Windows:
+Windows (Command Prompt):
+
+```cmd
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+Windows (PowerShell):
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 ```
 
 ### 2. Install dependencies
@@ -126,16 +144,16 @@ Run all tests with:
 python manage.py test
 ```
 
-The suite has 171 tests:
+The suite has 177 tests:
 
 | Test file | Tests | Coverage |
 | --- | ---: | --- |
 | `accounts/tests.py` | 8 | Signup, login, logout, duplicate email, admin link visibility |
-| `events/tests.py` | 60 | Admin access, organizer pages, public pages, registration, My Events, Jalali widgets, server-side schedule validation |
+| `events/tests.py` | 65 | Admin access, organizer pages, public pages, registration, My Events, Jalali widgets, server-side schedule validation |
 | `tests/test_models.py` | 51 | User, Event, Registration models and database constraints |
-| `tests/test_services.py` | 46 | Business rules R1-R7, waiting list, promotion, capacity, seat state |
+| `tests/test_services.py` | 47 | Business rules R1-R7, waiting list, promotion, capacity, seat state |
 | `tests/test_concurrency.py` | 6 | Concurrent registration, cancellation, and promotion |
-| **Total** | **171** | |
+| **Total** | **177** | |
 
 Other checks:
 
