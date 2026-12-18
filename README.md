@@ -147,8 +147,65 @@ Local development works without a `.env` file. Settings are read from environmen
 | `DJANGO_DEBUG` | `1` for debug on, `0` for off | `1` in development, `0` in production |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated host names | `*` in development |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated full origins with `http://` or `https://` | Empty |
+| `DATABASE_URL` | PostgreSQL connection string (production) | Empty (uses SQLite) |
 
 In production, Django refuses to start if `DJANGO_SECRET_KEY` is missing, insecure, or shorter than 50 characters, or if `DJANGO_ALLOWED_HOSTS` is empty or contains `*`. CSRF trusted origins must use `https://` in production.
+
+## Deployment on Render
+
+The repository includes a Render Blueprint (`render.yaml`) and a build script
+(`build.sh`). The build script installs dependencies, runs
+`collectstatic`, and runs migrations. It does not create demo accounts or seed
+demo data.
+
+### Create the service
+
+1. Push this branch to GitHub (or use the Render dashboard to connect the repository).
+2. In Render, create a new **Blueprint** from `render.yaml`, or create a
+   **Web Service** manually with:
+   - Build command: `./build.sh`
+   - Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+   - Python version: 3.12
+3. Create a PostgreSQL database (the Blueprint creates one automatically) and
+   make sure `DATABASE_URL` points to it.
+
+### Required environment variables
+
+Set these in the Render dashboard (or let the Blueprint generate them):
+
+| Variable | Purpose | Notes |
+| --- | --- | --- |
+| `DJANGO_ENV` | Must be `production` | Enables production checks |
+| `DJANGO_SECRET_KEY` | Django secret key | At least 50 random characters; generate a new one, never reuse the demo value |
+| `DJANGO_DEBUG` | Must be `0` | Debug is off in production |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names | Your Render hostname, for example `campus-events.onrender.com` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated full origins | `https://campus-events.onrender.com` |
+| `DATABASE_URL` | PostgreSQL connection string | Provided by Render for the managed database |
+
+`DATABASE_URL` selects PostgreSQL; when it is absent the project uses the
+local SQLite file, so local development keeps working unchanged.
+
+### Static files
+
+WhiteNoise serves the collected static files in production. `collectstatic`
+runs during the build, so the Jalali calendar CSS and JavaScript are included.
+
+### Demo data after deployment
+
+Demo accounts are not created during deployment. To load them manually on a
+running instance, open a Render shell and run:
+
+```bash
+python manage.py seed_demo_data
+```
+
+This command is idempotent and does not overwrite existing users, passwords,
+or roles.
+
+> Warning: the demo credentials (`demo_student`, `demo_organizer`,
+> `demo_admin`, password `DemoPass123!`) are for demonstration and testing
+> only. Never use them as production credentials. Change or remove them before
+> any public use, and do not expose the demo admin account in production.
 
 ## Jalali calendar and time picker
 
