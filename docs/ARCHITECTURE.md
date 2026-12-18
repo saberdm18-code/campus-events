@@ -44,7 +44,7 @@ request → urls.py → views.py → services.py → models.py → database
 | `config` | Environment-based settings, root URLs, WSGI, ASGI |
 | `jalali_suite` | Third-party `django-jalali-suite` app for Jalali forms, widgets, admin, templates, and static files |
 | `templates` | Persian RTL templates for accounts, events, and the home page |
-| `static` | Project CSS in `static/css/base.css` |
+| `static` | Project CSS in `static/css/base.css` and `static/css/admin.css`; JavaScript in `static/js/` |
 | `tests` | Model, service, and concurrency tests |
 
 The admin panel is Django's built-in admin. The project customizes the user admin
@@ -358,7 +358,8 @@ The data in the database and service layer stays Gregorian.
 - `USE_I18N = True`
 - `USE_TZ = True`
 
-Project CSS lives in `static/css/base.css`. `django-jalali-suite` supplies its own
+Project CSS lives in `static/css/base.css` and `static/css/admin.css`. JavaScript lives in
+`static/js/`. `django-jalali-suite` supplies its own
 Vazirmatn font CSS, date picker CSS, and date picker JavaScript. `collectstatic` copies
 both project and package assets to `staticfiles/`. That directory and `db.sqlite3` are
 ignored by Git and must be generated in each environment.
@@ -403,8 +404,16 @@ Access control in views:
 - State-changing student and organizer actions accept POST only where required.
 
 The interface text is Persian and the base template sets `lang="fa"` and `dir="rtl"`.
-The layout uses a small custom CSS file with a mobile breakpoint for navigation and
-page width.
+The layout is responsive on mobile and desktop and uses a custom CSS file with a mobile
+breakpoint for navigation and page width.
+
+UI palette:
+
+- Primary: `#173F35`
+- Accent: `#D5A85B`
+- Background: `#F7F5EF`
+- Cards: `#FFFFFF`
+- Text: `#252B29`
 
 ## 13. Automated tests
 
@@ -414,14 +423,14 @@ Tests use Django's built-in test runner and SQLite. Run them with:
 python manage.py test
 ```
 
-There are 171 tests:
+There are 177 tests:
 
 | File | Tests | What it covers |
 | --- | ---: | --- |
 | `accounts/tests.py` | 8 | Signup, fixed student role, duplicate username/email, login, logout, admin link visibility |
-| `events/tests.py` | 60 | Admin registration/access, organizer permissions and event management, public list/search/filter/detail, registration and cancellation, My Events, Jalali conversion and widgets, admin Jalali field, public Jalali display, server-side schedule validation, and field-level error display |
+| `events/tests.py` | 65 | Admin registration/access, organizer permissions and event management, public list/search/filter/detail, registration and cancellation, My Events, Jalali conversion and widgets, admin Jalali field, public Jalali display, server-side schedule validation, and field-level error display |
 | `tests/test_models.py` | 51 | User role defaults and flag sync, email uniqueness, model ordering, cascade/protect behaviour, and raw SQL tests for the nine database constraints |
-| `tests/test_services.py` | 46 | Rules R1-R7 through the service layer, role checks, capacity, waiting list, promotion, ownership, seat state, and schedule checks |
+| `tests/test_services.py` | 47 | Rules R1-R7 through the service layer, role checks, capacity, waiting list, promotion, ownership, seat state, and schedule checks |
 | `tests/test_concurrency.py` | 6 | Concurrent registration, cancellation, promotion, and capacity races using `TransactionTestCase` and threads, with retry on SQLite lock errors |
 
 Business-rule tests call services, not views. View tests cover integration, permissions,
@@ -468,9 +477,8 @@ changes.
   6. Run `python manage.py test`.
 
 The workflow does not run `collectstatic`; tests use the test database and Django test
-client without a deployed static server. The final local verification ran 171 tests
-successfully. The latest `main` run for merge commit `d0e001f` also completed with
-success.
+client without a deployed static server. The final local verification ran 177 tests
+successfully. The latest `main` merge commit is `d047c59` (pull request #15).
 
 ## 15. Technology
 
